@@ -40,7 +40,7 @@ make cli
 - 本地构建：
 
 ```bash
-make model                 # 获取并校验 data/lite-ime-v10.lm（SHA-256 固定）
+make model                 # 获取并校验模型与门禁词典（SHA-256 固定）
 make check                 # 格式、版本/CHANGELOG、vet、测试、交叉编译
 make build-windows         # 生成安装包/便携包/更新归档/校验和到 dist/release
 make gate                  # 精度与资源门禁

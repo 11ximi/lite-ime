@@ -19,7 +19,7 @@ Lite IME 使用 [`.github/workflows/build.yml`](.github/workflows/build.yml) 与
      --notes "Pinned language model for lite-ime releases; SHA-256 in data/lite-ime-v10.lm.sha256"
    ```
 
-   本地 `go run ./tools/ci fetch-model` 会校验 `data/lite-ime-v10.lm.sha256`。需要替代下载地址时设置 `LITE_IME_MODEL_URL`。
+   本地 `go run ./tools/ci fetch-model` 会校验 `data/lite-ime-v10.lm.sha256`，同时从上游拉取并校验 `data/pinyin-testdata.sha256` 对应的两个门禁词典。需要替代模型下载地址时设置 `LITE_IME_MODEL_URL`。
 3. 在 GitHub 仓库 Settings → Secrets and variables → Actions 添加：
 
    | Secret | 用途 |

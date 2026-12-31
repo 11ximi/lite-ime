@@ -16,14 +16,14 @@ func TestExpectedModelSHA(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, modelCheckPath), []byte(sum+"  lite-ime-v10.lm\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got, err := expectedModelSHA(root)
+	got, err := checksumFor(root, modelCheckPath, modelFileName)
 	if err != nil || got != sum {
-		t.Fatalf("expectedModelSHA = %q, %v", got, err)
+		t.Fatalf("checksumFor = %q, %v", got, err)
 	}
 	if err := os.WriteFile(filepath.Join(root, modelCheckPath), []byte("short\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := expectedModelSHA(root); err == nil {
+	if _, err := checksumFor(root, modelCheckPath, modelFileName); err == nil {
 		t.Fatal("invalid checksum file should fail")
 	}
 }

@@ -22,9 +22,12 @@ import (
 )
 
 const (
-	modelFileName   = setup.ModelFileName
-	modelCheckPath  = "data/" + modelFileName + ".sha256"
-	modelDefaultURL = "https://github.com/11ximi/lite-ime/releases/download/model-v10/" + modelFileName
+	modelFileName     = setup.ModelFileName
+	modelCheckPath    = "data/" + modelFileName + ".sha256"
+	modelDefaultURL   = "https://github.com/11ximi/lite-ime/releases/download/model-v10/" + modelFileName
+	pinyinCheckPath   = "data/pinyin-testdata.sha256"
+	pinyinDataURLBase = "https://raw.githubusercontent.com/mozillazg/pinyin-data/v0.16.2/"
+	phraseDataURLBase = "https://raw.githubusercontent.com/mozillazg/phrase-pinyin-data/v0.20.1/"
 )
 
 func main() {
@@ -75,6 +78,9 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
+		if err := ensurePinyinData(root); err != nil {
+			return err
+		}
 		fmt.Println(path)
 		return nil
 	case "package", "build":
@@ -114,91 +120,133 @@ func run(args []string) error {
 
 func ensureModel(root string) (string, error) {
 	path := filepath.Join(root, "data", modelFileName)
-	want, err := expectedModelSHA(root)
+	want, err := checksumFor(root, modelCheckPath, modelFileName)
 	if err != nil {
 		return "", err
 	}
-	if info, err := os.Stat(path); err == nil {
-		if !info.Mode().IsRegular() {
-			return "", fmt.Errorf("model path is not a regular file: %s", path)
+	if err := verifyOrFetch(path, want, func() string {
+		url := strings.TrimSpace(os.Getenv("LITE_IME_MODEL_URL"))
+		if url == "" {
+			url = modelDefaultURL
 		}
-		got, err := fileSHA256(path)
-		if err != nil {
-			return "", err
-		}
-		if !strings.EqualFold(got, want) {
-			return "", fmt.Errorf("model checksum mismatch for %s: got %s, want %s", path, got, want)
-		}
-		return path, nil
-	} else if !os.IsNotExist(err) {
-		return "", err
-	}
-
-	url := strings.TrimSpace(os.Getenv("LITE_IME_MODEL_URL"))
-	if url == "" {
-		url = modelDefaultURL
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("User-Agent", "lite-ime-ci")
-	if token := strings.TrimSpace(firstNonEmpty(os.Getenv("GITHUB_TOKEN"), os.Getenv("GH_TOKEN"))); token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("download model: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("download model from %s: %s", url, resp.Status)
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return "", err
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), "."+modelFileName+".*.tmp")
-	if err != nil {
-		return "", err
-	}
-	tmpName := tmp.Name()
-	defer os.Remove(tmpName)
-	h := sha256.New()
-	if _, err := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(resp.Body, 256<<20)); err != nil {
-		_ = tmp.Close()
-		return "", err
-	}
-	if err := tmp.Close(); err != nil {
-		return "", err
-	}
-	got := hex.EncodeToString(h.Sum(nil))
-	if !strings.EqualFold(got, want) {
-		return "", fmt.Errorf("downloaded model checksum mismatch from %s: got %s, want %s", url, got, want)
-	}
-	if err := os.Chmod(tmpName, 0o644); err != nil {
-		return "", err
-	}
-	if err := os.Rename(tmpName, path); err != nil {
+		return url
+	}, 256<<20); err != nil {
 		return "", err
 	}
 	return path, nil
 }
 
-func expectedModelSHA(root string) (string, error) {
-	data, err := os.ReadFile(filepath.Join(root, modelCheckPath))
+func ensurePinyinData(root string) error {
+	for _, item := range []struct {
+		name string
+		url  string
+	}{
+		{"pinyin.txt", pinyinDataURLBase + "pinyin.txt"},
+		{"large_pinyin.txt", phraseDataURLBase + "large_pinyin.txt"},
+	} {
+		want, err := checksumFor(root, pinyinCheckPath, item.name)
+		if err != nil {
+			return err
+		}
+		path := filepath.Join(root, "data", "raw", item.name)
+		if err := verifyOrFetch(path, want, func() string { return item.url }, 64<<20); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func checksumFor(root, checkPath, name string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(root, checkPath))
 	if err != nil {
 		return "", err
 	}
-	fields := strings.Fields(string(data))
-	if len(fields) == 0 || len(fields[0]) != 64 {
-		return "", fmt.Errorf("invalid model checksum file %s", modelCheckPath)
+	for line := range strings.Lines(string(data)) {
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			continue
+		}
+		if fields[1] != name && fields[1] != "*"+name {
+			continue
+		}
+		if len(fields[0]) != 64 {
+			return "", fmt.Errorf("invalid checksum for %s in %s", name, checkPath)
+		}
+		if _, err := hex.DecodeString(fields[0]); err != nil {
+			return "", fmt.Errorf("invalid checksum for %s in %s: %w", name, checkPath, err)
+		}
+		return fields[0], nil
 	}
-	if _, err := hex.DecodeString(fields[0]); err != nil {
-		return "", fmt.Errorf("invalid model checksum file %s: %w", modelCheckPath, err)
+	return "", fmt.Errorf("checksum for %s not found in %s", name, checkPath)
+}
+
+func verifyOrFetch(path, want string, urlFn func() string, maxBytes int64) error {
+	if info, err := os.Stat(path); err == nil {
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("path is not a regular file: %s", path)
+		}
+		got, err := fileSHA256(path)
+		if err != nil {
+			return err
+		}
+		if !strings.EqualFold(got, want) {
+			return fmt.Errorf("checksum mismatch for %s: got %s, want %s", path, got, want)
+		}
+		return nil
+	} else if !os.IsNotExist(err) {
+		return err
 	}
-	return fields[0], nil
+	url := urlFn()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", "lite-ime-ci")
+	if token := strings.TrimSpace(firstNonEmpty(os.Getenv("GITHUB_TOKEN"), os.Getenv("GH_TOKEN"))); token != "" {
+		if strings.Contains(url, "github.com") {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("download %s: %w", url, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("download %s: %s", url, resp.Status)
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+	h := sha256.New()
+	written, err := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(resp.Body, maxBytes+1))
+	if err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if written > maxBytes {
+		_ = tmp.Close()
+		return fmt.Errorf("download %s exceeds %d bytes", url, maxBytes)
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	got := hex.EncodeToString(h.Sum(nil))
+	if !strings.EqualFold(got, want) {
+		return fmt.Errorf("downloaded checksum mismatch for %s from %s: got %s, want %s", path, url, got, want)
+	}
+	if err := os.Chmod(tmpName, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmpName, path)
 }
 
 func fileSHA256(path string) (string, error) {

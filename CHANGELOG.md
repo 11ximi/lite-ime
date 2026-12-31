@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.1] - 2027-01-01
+
+### Fixed
+- CI now fetches the pinned `pinyin-data` / `phrase-pinyin-data` gate dictionaries with SHA-256 verification, so `make gate` runs on a clean GitHub runner. Release packaging is unchanged from 0.3.0.
+
 ## [0.3.0] - 2027-01-01
 
 ### Added
