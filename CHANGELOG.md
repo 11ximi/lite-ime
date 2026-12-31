@@ -1,0 +1,16 @@
+# Changelog
+
+## [0.3.0] - 2027-01-01
+
+### Added
+- Complete Lite-family release integration: `lite-kit/packaging` thin NSIS installer, portable ZIP, SHA256SUMS, signed MyGo update manifest/archive, and GitHub Actions CI/release workflow.
+- `tools/ci` release tool: version/CHANGELOG validation, pinned model fetch with SHA-256 verification, TSF dual-architecture build, Windows packaging, and artifact collection.
+- Per-user app installation under `%LOCALAPPDATA%\Programs\LiteIME` with HKCU uninstall registration, enabling signed auto-updates of app files without UAC.
+- Elevated TSF sync helper (`--sync-tsf`) that refreshes System32/SysWOW64 DLLs after an update only when they differ from the installed copies.
+- Repository release metadata: `LICENSE`, `THIRD_PARTY_NOTICES.txt`, `RELEASING.md`, `AGENTS.md`, release workflow, hooks, and PR/Issue templates.
+
+### Fixed
+- Windows Search/AppContainer hosts can connect to the IPC pipe again (restored AppContainer-compatible ACL; fixes 0.2.0 regression).
+- Single-letter initial queries such as `l` rank common words by unigram frequency instead of sentence-start probability (`l` -> 了).
+- Fuzzy pinyin input now applies user-dictionary entries learned under fuzzy-equivalent readings (`dazhi` -> 打字 when learned under `da'zi`).
+- TSF auto-update consistency and per-user uninstall migration.

@@ -1,0 +1,769 @@
+kind	text	input	source	syllables
+name	林文照	linwenzhao	names_corpus:apache2	lin wen zhao
+name	熊剑锋	xiongjianfeng	names_corpus:apache2	xiong jian feng
+name	吉星照	jixingzhao	names_corpus:apache2	ji xing zhao
+name	赵恒泉	zhaohengquan	names_corpus:apache2	zhao heng quan
+name	孙禾	sunhe	names_corpus:apache2	sun he
+name	林问	linwen	names_corpus:apache2	lin wen
+name	苏友朋	suyoupeng	names_corpus:apache2	su you peng
+name	饶安	raoan	names_corpus:apache2	rao an
+name	梁西哲	liangxizhe	names_corpus:apache2	liang xi zhe
+name	胡冬敏	hudongmin	names_corpus:apache2	hu dong min
+name	周凤兰	zhoufenglan	names_corpus:apache2	zhou feng lan
+name	邵学海	shaoxuehai	names_corpus:apache2	shao xue hai
+name	茹春梅	ruchunmei	names_corpus:apache2	ru chun mei
+name	蒙海涛	menghaitao	names_corpus:apache2	meng hai tao
+name	蒋吉成	jiangjicheng	names_corpus:apache2	jiang ji cheng
+name	陈文桦	chenwenhua	names_corpus:apache2	chen wen hua
+name	梁荣彩	liangrongcai	names_corpus:apache2	liang rong cai
+name	皮飞飞	pifeifei	names_corpus:apache2	pi fei fei
+name	赵甜	zhaotian	names_corpus:apache2	zhao tian
+name	张延冬	zhangyandong	names_corpus:apache2	zhang yan dong
+name	史艳君	shiyanjun	names_corpus:apache2	shi yan jun
+name	陈德馨	chendexin	names_corpus:apache2	chen de xin
+name	佟璐璐	tonglulu	names_corpus:apache2	tong lu lu
+name	付雅雯	fuyawen	names_corpus:apache2	fu ya wen
+name	刘凤岐	liufengqi	names_corpus:apache2	liu feng qi
+name	管锋	guanfeng	names_corpus:apache2	guan feng
+name	商云	shangyun	names_corpus:apache2	shang yun
+name	黄慕云	huangmuyun	names_corpus:apache2	huang mu yun
+name	杨启荣	yangqirong	names_corpus:apache2	yang qi rong
+name	马建琴	majianqin	names_corpus:apache2	ma jian qin
+name	宋卫霞	songweixia	names_corpus:apache2	song wei xia
+name	马力克	malike	names_corpus:apache2	ma li ke
+name	陈雷雨	chenleiyu	names_corpus:apache2	chen lei yu
+name	黄天生	huangtiansheng	names_corpus:apache2	huang tian sheng
+name	张希敏	zhangximin	names_corpus:apache2	zhang xi min
+name	杨文滨	yangwenbin	names_corpus:apache2	yang wen bin
+name	卢金成	lujincheng	names_corpus:apache2	lu jin cheng
+name	刘雄博	liuxiongbo	names_corpus:apache2	liu xiong bo
+name	赵林花	zhaolinhua	names_corpus:apache2	zhao lin hua
+name	章锐	zhangrui	names_corpus:apache2	zhang rui
+name	刘常富	liuchangfu	names_corpus:apache2	liu chang fu
+name	周永豪	zhouyonghao	names_corpus:apache2	zhou yong hao
+name	高国建	gaoguojian	names_corpus:apache2	gao guo jian
+name	肖更生	xiaogengsheng	names_corpus:apache2	xiao geng sheng
+name	陈志香	chenzhixiang	names_corpus:apache2	chen zhi xiang
+name	黄陈静	huangchenjing	names_corpus:apache2	huang chen jing
+name	雷秀	leixiu	names_corpus:apache2	lei xiu
+name	李冬斌	lidongbin	names_corpus:apache2	li dong bin
+name	张洪芹	zhanghongqin	names_corpus:apache2	zhang hong qin
+name	张正轩	zhangzhengxuan	names_corpus:apache2	zhang zheng xuan
+name	赵玺荣	zhaoxirong	names_corpus:apache2	zhao xi rong
+name	李凌芳	lilingfang	names_corpus:apache2	li ling fang
+name	廖成刚	liaochenggang	names_corpus:apache2	liao cheng gang
+name	李加慧	lijiahui	names_corpus:apache2	li jia hui
+name	赵志雯	zhaozhiwen	names_corpus:apache2	zhao zhi wen
+name	郭永奎	guoyongkui	names_corpus:apache2	guo yong kui
+name	李贺林	lihelin	names_corpus:apache2	li he lin
+name	段春云	duanchunyun	names_corpus:apache2	duan chun yun
+name	程远	chengyuan	names_corpus:apache2	cheng yuan
+name	吕仕军	lvshijun	names_corpus:apache2	lv shi jun
+name	郑卫锋	zhengweifeng	names_corpus:apache2	zheng wei feng
+name	刘宝堂	liubaotang	names_corpus:apache2	liu bao tang
+name	葛建新	gejianxin	names_corpus:apache2	ge jian xin
+name	岑建军	cenjianjun	names_corpus:apache2	cen jian jun
+name	钟金泉	zhongjinquan	names_corpus:apache2	zhong jin quan
+name	秦瑞军	qinruijun	names_corpus:apache2	qin rui jun
+name	魏仪	weiyi	names_corpus:apache2	wei yi
+name	江嘉仪	jiangjiayi	names_corpus:apache2	jiang jia yi
+name	郑瑞泉	zhengruiquan	names_corpus:apache2	zheng rui quan
+name	陈武章	chenwuzhang	names_corpus:apache2	chen wu zhang
+name	黎义	liyi	names_corpus:apache2	li yi
+name	廖日东	liaoridong	names_corpus:apache2	liao ri dong
+name	黄诚龙	huangchenglong	names_corpus:apache2	huang cheng long
+name	黄雨峰	huangyufeng	names_corpus:apache2	huang yu feng
+name	范文焕	fanwenhuan	names_corpus:apache2	fan wen huan
+name	纪志芳	jizhifang	names_corpus:apache2	ji zhi fang
+name	赵建玲	zhaojianling	names_corpus:apache2	zhao jian ling
+name	刘利良	liuliliang	names_corpus:apache2	liu li liang
+name	邹美玉	zoumeiyu	names_corpus:apache2	zou mei yu
+name	罗骏	luojun	names_corpus:apache2	luo jun
+name	黄吉安	huangjian	names_corpus:apache2	huang ji an
+name	贺亚玲	heyaling	names_corpus:apache2	he ya ling
+name	赖霖枫	lailinfeng	names_corpus:apache2	lai lin feng
+name	费佳君	feijiajun	names_corpus:apache2	fei jia jun
+name	付荣耀	furongyao	names_corpus:apache2	fu rong yao
+name	严美美	yanmeimei	names_corpus:apache2	yan mei mei
+name	张利娅	zhangliya	names_corpus:apache2	zhang li ya
+name	谢香丽	xiexiangli	names_corpus:apache2	xie xiang li
+name	陈日松	chenrisong	names_corpus:apache2	chen ri song
+name	智丹丹	zhidandan	names_corpus:apache2	zhi dan dan
+name	凡文	fanwen	names_corpus:apache2	fan wen
+name	杨田芳	yangtianfang	names_corpus:apache2	yang tian fang
+name	袁竹书	yuanzhushu	names_corpus:apache2	yuan zhu shu
+name	贺纲	hegang	names_corpus:apache2	he gang
+name	钟子龙	zhongzilong	names_corpus:apache2	zhong zi long
+name	刘铭泽	liumingze	names_corpus:apache2	liu ming ze
+name	谢文玲	xiewenling	names_corpus:apache2	xie wen ling
+name	马加良	majialiang	names_corpus:apache2	ma jia liang
+name	赵树泉	zhaoshuquan	names_corpus:apache2	zhao shu quan
+name	文玉章	wenyuzhang	names_corpus:apache2	wen yu zhang
+name	高瑞龙	gaoruilong	names_corpus:apache2	gao rui long
+name	袁海朋	yuanhaipeng	names_corpus:apache2	yuan hai peng
+name	华秦	huaqin	names_corpus:apache2	hua qin
+name	仲文娟	zhongwenjuan	names_corpus:apache2	zhong wen juan
+name	陈松泉	chensongquan	names_corpus:apache2	chen song quan
+name	周生荣	zhoushengrong	names_corpus:apache2	zhou sheng rong
+name	付娇娇	fujiaojiao	names_corpus:apache2	fu jiao jiao
+name	高祥营	gaoxiangying	names_corpus:apache2	gao xiang ying
+name	高涛	gaotao	names_corpus:apache2	gao tao
+name	杨友勇	yangyouyong	names_corpus:apache2	yang you yong
+name	云翎	yunling	names_corpus:apache2	yun ling
+name	杨木子	yangmuzi	names_corpus:apache2	yang mu zi
+name	李泽锋	lizefeng	names_corpus:apache2	li ze feng
+name	李泽惠	lizehui	names_corpus:apache2	li ze hui
+name	罗顺梅	luoshunmei	names_corpus:apache2	luo shun mei
+name	肖瑞娟	xiaoruijuan	names_corpus:apache2	xiao rui juan
+name	孙宝富	sunbaofu	names_corpus:apache2	sun bao fu
+name	张国益	zhangguoyi	names_corpus:apache2	zhang guo yi
+name	李玉楠	liyunan	names_corpus:apache2	li yu nan
+name	杨爱	yangai	names_corpus:apache2	yang ai
+name	李鸿婷	lihongting	names_corpus:apache2	li hong ting
+name	胡敬云	hujingyun	names_corpus:apache2	hu jing yun
+name	申斌斌	shenbinbin	names_corpus:apache2	shen bin bin
+name	严根生	yangensheng	names_corpus:apache2	yan gen sheng
+name	邹程程	zouchengcheng	names_corpus:apache2	zou cheng cheng
+name	吕逸元	lvyiyuan	names_corpus:apache2	lv yi yuan
+name	刘泽敏	liuzemin	names_corpus:apache2	liu ze min
+name	何兆雄	hezhaoxiong	names_corpus:apache2	he zhao xiong
+name	陈薪宇	chenxinyu	names_corpus:apache2	chen xin yu
+name	邵建	shaojian	names_corpus:apache2	shao jian
+name	井哲帆	jingzhefan	names_corpus:apache2	jing zhe fan
+name	刘翠君	liucuijun	names_corpus:apache2	liu cui jun
+name	宋顺文	songshunwen	names_corpus:apache2	song shun wen
+name	陈德禹	chendeyu	names_corpus:apache2	chen de yu
+name	李一恒	liyiheng	names_corpus:apache2	li yi heng
+name	胡巧群	huqiaoqun	names_corpus:apache2	hu qiao qun
+name	徐开玉	xukaiyu	names_corpus:apache2	xu kai yu
+name	陈飞宏	chenfeihong	names_corpus:apache2	chen fei hong
+name	卢智源	luzhiyuan	names_corpus:apache2	lu zhi yuan
+name	张兴欣	zhangxingxin	names_corpus:apache2	zhang xing xin
+name	杨易军	yangyijun	names_corpus:apache2	yang yi jun
+name	梁光中	liangguangzhong	names_corpus:apache2	liang guang zhong
+name	马忠效	mazhongxiao	names_corpus:apache2	ma zhong xiao
+name	周昊天	zhouhaotian	names_corpus:apache2	zhou hao tian
+name	马少龙	mashaolong	names_corpus:apache2	ma shao long
+name	郭芳林	guofanglin	names_corpus:apache2	guo fang lin
+name	衣金水	yijinshui	names_corpus:apache2	yi jin shui
+name	韩建义	hanjianyi	names_corpus:apache2	han jian yi
+name	何聿忠	heyuzhong	names_corpus:apache2	he yu zhong
+name	侯文华	houwenhua	names_corpus:apache2	hou wen hua
+name	皮海	pihai	names_corpus:apache2	pi hai
+name	陈廷发	chentingfa	names_corpus:apache2	chen ting fa
+name	徐雪松	xuxuesong	names_corpus:apache2	xu xue song
+name	晏健	yanjian	names_corpus:apache2	yan jian
+name	惠树华	huishuhua	names_corpus:apache2	hui shu hua
+name	刘卯生	liumaosheng	names_corpus:apache2	liu mao sheng
+name	杨义珠	yangyizhu	names_corpus:apache2	yang yi zhu
+name	秦兴林	qinxinglin	names_corpus:apache2	qin xing lin
+name	金宇宙	jinyuzhou	names_corpus:apache2	jin yu zhou
+name	田二磊	tianerlei	names_corpus:apache2	tian er lei
+name	杨晨煜	yangchenyu	names_corpus:apache2	yang chen yu
+name	何妙仪	hemiaoyi	names_corpus:apache2	he miao yi
+name	费华	feihua	names_corpus:apache2	fei hua
+name	赵崇玲	zhaochongling	names_corpus:apache2	zhao chong ling
+name	谢贤军	xiexianjun	names_corpus:apache2	xie xian jun
+name	钱时华	qianshihua	names_corpus:apache2	qian shi hua
+name	胡滨滨	hubinbin	names_corpus:apache2	hu bin bin
+name	李宗芸	lizongyun	names_corpus:apache2	li zong yun
+name	陈亿华	chenyihua	names_corpus:apache2	chen yi hua
+name	储忠良	chuzhongliang	names_corpus:apache2	chu zhong liang
+name	梁子慧	liangzihui	names_corpus:apache2	liang zi hui
+name	邬兴华	wuxinghua	names_corpus:apache2	wu xing hua
+name	高忠良	gaozhongliang	names_corpus:apache2	gao zhong liang
+name	秦希文	qinxiwen	names_corpus:apache2	qin xi wen
+name	惠标	huibiao	names_corpus:apache2	hui biao
+name	吕继新	lvjixin	names_corpus:apache2	lv ji xin
+name	邹娟	zoujuan	names_corpus:apache2	zou juan
+name	胡三龙	husanlong	names_corpus:apache2	hu san long
+name	卢宏杰	luhongjie	names_corpus:apache2	lu hong jie
+name	刘利敏	liulimin	names_corpus:apache2	liu li min
+name	刘梅华	liumeihua	names_corpus:apache2	liu mei hua
+name	卢梅生	lumeisheng	names_corpus:apache2	lu mei sheng
+name	江玉泉	jiangyuquan	names_corpus:apache2	jiang yu quan
+name	李建廷	lijianting	names_corpus:apache2	li jian ting
+name	陈毅新	chenyixin	names_corpus:apache2	chen yi xin
+name	刘守峰	liushoufeng	names_corpus:apache2	liu shou feng
+name	李晓荷	lixiaohe	names_corpus:apache2	li xiao he
+name	张子全	zhangziquan	names_corpus:apache2	zhang zi quan
+name	杨启航	yangqihang	names_corpus:apache2	yang qi hang
+name	杨华光	yanghuaguang	names_corpus:apache2	yang hua guang
+name	孙鹏程	sunpengcheng	names_corpus:apache2	sun peng cheng
+name	廖俐	liaoli	names_corpus:apache2	liao li
+name	唐海松	tanghaisong	names_corpus:apache2	tang hai song
+name	赵华琴	zhaohuaqin	names_corpus:apache2	zhao hua qin
+name	田秀国	tianxiuguo	names_corpus:apache2	tian xiu guo
+name	张汝文	zhangruwen	names_corpus:apache2	zhang ru wen
+name	徐守礼	xushouli	names_corpus:apache2	xu shou li
+name	魏志友	weizhiyou	names_corpus:apache2	wei zhi you
+name	钱菲菲	qianfeifei	names_corpus:apache2	qian fei fei
+name	杨守本	yangshouben	names_corpus:apache2	yang shou ben
+name	钱泉	qianquan	names_corpus:apache2	qian quan
+name	陈兴群	chenxingqun	names_corpus:apache2	chen xing qun
+name	李智虎	lizhihu	names_corpus:apache2	li zhi hu
+name	李迪迪	lididi	names_corpus:apache2	li di di
+name	韩佳燕	hanjiayan	names_corpus:apache2	han jia yan
+name	韩宏利	hanhongli	names_corpus:apache2	han hong li
+name	郑天荣	zhengtianrong	names_corpus:apache2	zheng tian rong
+name	郭昌琴	guochangqin	names_corpus:apache2	guo chang qin
+name	邹晓兵	zouxiaobing	names_corpus:apache2	zou xiao bing
+name	钟雪霞	zhongxuexia	names_corpus:apache2	zhong xue xia
+name	经勇	jingyong	names_corpus:apache2	jing yong
+name	葛涛	getao	names_corpus:apache2	ge tao
+name	张晨泽	zhangchenze	names_corpus:apache2	zhang chen ze
+name	张慧东	zhanghuidong	names_corpus:apache2	zhang hui dong
+name	郭晋丽	guojinli	names_corpus:apache2	guo jin li
+name	时妍妍	shiyanyan	names_corpus:apache2	shi yan yan
+name	葛雄飞	gexiongfei	names_corpus:apache2	ge xiong fei
+name	韩鲁华	hanluhua	names_corpus:apache2	han lu hua
+name	黄华江	huanghuajiang	names_corpus:apache2	huang hua jiang
+name	席悦	xiyue	names_corpus:apache2	xi yue
+place	江苏	jiangsu	wanxiang:diming:ccby4	jiang su
+place	空间站	kongjianzhan	wanxiang:diming:ccby4	kong jian zhan
+place	江西	jiangxi	wanxiang:diming:ccby4	jiang xi
+place	郑州	zhengzhou	wanxiang:diming:ccby4	zheng zhou
+place	香乐乡	xianglexiang	wanxiang:diming:ccby4	xiang le xiang
+place	后龙	houlong	wanxiang:diming:ccby4	hou long
+place	漳县	zhangxian	wanxiang:diming:ccby4	zhang xian
+place	火车站	huochezhan	wanxiang:diming:ccby4	huo che zhan
+place	沈阳	shenyang	wanxiang:diming:ccby4	shen yang
+place	华阳	huayang	wanxiang:diming:ccby4	hua yang
+place	江阴	jiangyin	wanxiang:diming:ccby4	jiang yin
+place	徐州	xuzhou	wanxiang:diming:ccby4	xu zhou
+place	钟山	zhongshan	wanxiang:diming:ccby4	zhong shan
+place	温泉	wenquan	wanxiang:diming:ccby4	wen quan
+place	固始县	gushixian	wanxiang:diming:ccby4	gu shi xian
+place	道县	daoxian	wanxiang:diming:ccby4	dao xian
+place	史家庄	shijiazhuang	wanxiang:diming:ccby4	shi jia zhuang
+place	濂溪区	lianxiqu	wanxiang:diming:ccby4	lian xi qu
+place	将乐	jiangle	wanxiang:diming:ccby4	jiang le
+place	色乡	sexiang	wanxiang:diming:ccby4	se xiang
+place	江陵	jiangling	wanxiang:diming:ccby4	jiang ling
+place	海安县	haianxian	wanxiang:diming:ccby4	hai an xian
+place	少林寺	shaolinsi	wanxiang:diming:ccby4	shao lin si
+place	华山	huashan	wanxiang:diming:ccby4	hua shan
+place	一心乡	yixinxiang	wanxiang:diming:ccby4	yi xin xiang
+place	夏威夷	xiaweiyi	wanxiang:diming:ccby4	xia wei yi
+place	在湘乡	zaixiangxiang	wanxiang:diming:ccby4	zai xiang xiang
+place	大步头	dabutou	wanxiang:diming:ccby4	da bu tou
+place	金阁寺	jingesi	wanxiang:diming:ccby4	jin ge si
+place	马其顿	maqidun	wanxiang:diming:ccby4	ma qi dun
+place	五峰县	wufengxian	wanxiang:diming:ccby4	wu feng xian
+place	台湾省	taiwansheng	wanxiang:diming:ccby4	tai wan sheng
+place	浈江	zhenjiang	wanxiang:diming:ccby4	zhen jiang
+place	国家公园	guojiagongyuan	wanxiang:diming:ccby4	guo jia gong yuan
+place	满州	manzhou	wanxiang:diming:ccby4	man zhou
+place	蔡市镇	caishizhen	wanxiang:diming:ccby4	cai shi zhen
+place	峰峪乡	fengyuxiang	wanxiang:diming:ccby4	feng yu xiang
+place	徐汇	xuhui	wanxiang:diming:ccby4	xu hui
+place	九市镇	jiushizhen	wanxiang:diming:ccby4	jiu shi zhen
+place	江宁	jiangning	wanxiang:diming:ccby4	jiang ning
+place	江淮	jianghuai	wanxiang:diming:ccby4	jiang huai
+place	张家界	zhangjiajie	wanxiang:diming:ccby4	zhang jia jie
+place	古县	guxian	wanxiang:diming:ccby4	gu xian
+place	江户	jianghu	wanxiang:diming:ccby4	jiang hu
+place	江达	jiangda	wanxiang:diming:ccby4	jiang da
+place	蛟河市	jiaoheshi	wanxiang:diming:ccby4	jiao he shi
+place	柯能堡	kenengbao	wanxiang:diming:ccby4	ke neng bao
+place	钟村	zhongcun	wanxiang:diming:ccby4	zhong cun
+place	阎良	yanliang	wanxiang:diming:ccby4	yan liang
+place	马德里	madeli	wanxiang:diming:ccby4	ma de li
+place	三河县	sanhexian	wanxiang:diming:ccby4	san he xian
+place	中关村	zhongguancun	wanxiang:diming:ccby4	zhong guan cun
+place	冬山	dongshan	wanxiang:diming:ccby4	dong shan
+place	涴市镇	woshizhen	wanxiang:diming:ccby4	wo shi zhen
+place	天府镇	tianfuzhen	wanxiang:diming:ccby4	tian fu zhen
+place	无棣县	wudixian	wanxiang:diming:ccby4	wu di xian
+place	秦岭	qinling	wanxiang:diming:ccby4	qin ling
+place	天福镇	tianfuzhen	wanxiang:diming:ccby4	tian fu zhen
+place	大堤镇	dadizhen	wanxiang:diming:ccby4	da di zhen
+place	会理市	huilishi	wanxiang:diming:ccby4	hui li shi
+place	夏洛特	xialuote	wanxiang:diming:ccby4	xia luo te
+place	塔门镇	tamenzhen	wanxiang:diming:ccby4	ta men zhen
+place	霍城	huocheng	wanxiang:diming:ccby4	huo cheng
+place	武鸣县	wumingxian	wanxiang:diming:ccby4	wu ming xian
+place	马来	malai	wanxiang:diming:ccby4	ma lai
+place	辉县市	huixianshi	wanxiang:diming:ccby4	hui xian shi
+place	碌曲县	luquxian	wanxiang:diming:ccby4	lu qu xian
+place	余淮	yuhuai	wanxiang:diming:ccby4	yu huai
+place	绛县	jiangxian	wanxiang:diming:ccby4	jiang xian
+place	马岭	maling	wanxiang:diming:ccby4	ma ling
+place	区市县	qushixian	wanxiang:diming:ccby4	qu shi xian
+place	格孟乡	gemengxiang	wanxiang:diming:ccby4	ge meng xiang
+place	陆家嘴	lujiazui	wanxiang:diming:ccby4	lu jia zui
+place	张家口	zhangjiakou	wanxiang:diming:ccby4	zhang jia kou
+place	塔石镇	tashizhen	wanxiang:diming:ccby4	ta shi zhen
+place	拉吉乡	lajixiang	wanxiang:diming:ccby4	la ji xiang
+place	旅游县	lvyouxian	wanxiang:diming:ccby4	lv you xian
+place	威中县	weizhongxian	wanxiang:diming:ccby4	wei zhong xian
+place	城区	chengqu	wanxiang:diming:ccby4	cheng qu
+place	姚村	yaocun	wanxiang:diming:ccby4	yao cun
+place	韩国国	hanguoguo	wanxiang:diming:ccby4	han guo guo
+place	野市乡	yeshixiang	wanxiang:diming:ccby4	ye shi xiang
+place	马陵	maling	wanxiang:diming:ccby4	ma ling
+place	大新	daxin	wanxiang:diming:ccby4	da xin
+place	江堰	jiangyan	wanxiang:diming:ccby4	jiang yan
+place	渠县	quxian	wanxiang:diming:ccby4	qu xian
+place	马赛	masai	wanxiang:diming:ccby4	ma sai
+place	华州	huazhou	wanxiang:diming:ccby4	hua zhou
+place	多伦	duolun	wanxiang:diming:ccby4	duo lun
+place	公交站	gongjiaozhan	wanxiang:diming:ccby4	gong jiao zhan
+place	江镇	jiangzhen	wanxiang:diming:ccby4	jiang zhen
+place	岚县	lanxian	wanxiang:diming:ccby4	lan xian
+place	你们县	nimenxian	wanxiang:diming:ccby4	ni men xian
+place	秦皇岛	qinhuangdao	wanxiang:diming:ccby4	qin huang dao
+place	永乐	yongle	wanxiang:diming:ccby4	yong le
+place	巴士总站	bashizongzhan	wanxiang:diming:ccby4	ba shi zong zhan
+place	夏朗德	xialangde	wanxiang:diming:ccby4	xia lang de
+place	吕梁	lvliang	wanxiang:diming:ccby4	lv liang
+place	沛县	peixian	wanxiang:diming:ccby4	pei xian
+place	江北	jiangbei	wanxiang:diming:ccby4	jiang bei
+place	许村	xucun	wanxiang:diming:ccby4	xu cun
+place	汤原	tangyuan	wanxiang:diming:ccby4	tang yuan
+place	戴河	daihe	wanxiang:diming:ccby4	dai he
+place	马当	madang	wanxiang:diming:ccby4	ma dang
+place	江都	jiangdu	wanxiang:diming:ccby4	jiang du
+place	佛教寺	fojiaosi	wanxiang:diming:ccby4	fo jiao si
+place	齐河县	qihexian	wanxiang:diming:ccby4	qi he xian
+place	许都	xudou	wanxiang:diming:ccby4	xu dou
+place	周河	zhouhe	wanxiang:diming:ccby4	zhou he
+place	张镇	zhangzhen	wanxiang:diming:ccby4	zhang zhen
+place	鹿草	lucao	wanxiang:diming:ccby4	lu cao
+place	石碣镇	shijiezhen	wanxiang:diming:ccby4	shi jie zhen
+place	公园站	gongyuanzhan	wanxiang:diming:ccby4	gong yuan zhan
+place	李村	licun	wanxiang:diming:ccby4	li cun
+place	张掖	zhangye	wanxiang:diming:ccby4	zhang ye
+place	不是正庄	bushizhengzhuang	wanxiang:diming:ccby4	bu shi zheng zhuang
+place	吕宋	lvsong	wanxiang:diming:ccby4	lv song
+place	通霄	tongxiao	wanxiang:diming:ccby4	tong xiao
+place	城南	chengnan	wanxiang:diming:ccby4	cheng nan
+place	高铁站	gaotiezhan	wanxiang:diming:ccby4	gao tie zhan
+place	山善庄村	shanshanzhuangcun	wanxiang:diming:ccby4	shan shan zhuang cun
+place	朱家角镇	zhujiajiaozhen	wanxiang:diming:ccby4	zhu jia jiao zhen
+place	安德镇	andezhen	wanxiang:diming:ccby4	an de zhen
+place	马坡村	mapocun	wanxiang:diming:ccby4	ma po cun
+place	西长远村	xichangyuancun	wanxiang:diming:ccby4	xi chang yuan cun
+place	马台	matai	wanxiang:diming:ccby4	ma tai
+place	北刘家庄	beiliujiazhuang	wanxiang:diming:ccby4	bei liu jia zhuang
+place	呼兰区	hulanqu	wanxiang:diming:ccby4	hu lan qu
+place	绵阳北川	mianyangbeichuan	wanxiang:diming:ccby4	mian yang bei chuan
+place	陡山乡	doushanxiang	wanxiang:diming:ccby4	dou shan xiang
+place	华蓥山镇	huayingshanzhen	wanxiang:diming:ccby4	hua ying shan zhen
+place	排浦镇	paipuzhen	wanxiang:diming:ccby4	pai pu zhen
+place	寇家塌村	koujiatacun	wanxiang:diming:ccby4	kou jia ta cun
+place	磁器口站	ciqikouzhan	wanxiang:diming:ccby4	ci qi kou zhan
+place	九公桥镇	jiugongqiaozhen	wanxiang:diming:ccby4	jiu gong qiao zhen
+place	邵府镇	shaofuzhen	wanxiang:diming:ccby4	shao fu zhen
+place	郑寨村	zhengzhaicun	wanxiang:diming:ccby4	zheng zhai cun
+place	珍珠泉村	zhenzhuquancun	wanxiang:diming:ccby4	zhen zhu quan cun
+place	西涧沟村	xijiangoucun	wanxiang:diming:ccby4	xi jian gou cun
+place	西兴隆村	xixinglongcun	wanxiang:diming:ccby4	xi xing long cun
+place	王陶镇	wangtaozhen	wanxiang:diming:ccby4	wang tao zhen
+place	嘉祥寺	jiaxiangsi	wanxiang:diming:ccby4	jia xiang si
+place	大园乡	dayuanxiang	wanxiang:diming:ccby4	da yuan xiang
+place	黄茅村	huangmaocun	wanxiang:diming:ccby4	huang mao cun
+place	水浮山村	shuifushancun	wanxiang:diming:ccby4	shui fu shan cun
+place	梁家岔村	liangjiachacun	wanxiang:diming:ccby4	liang jia cha cun
+place	罗家墩村	luojiaduncun	wanxiang:diming:ccby4	luo jia dun cun
+place	钱家湾村	qianjiawancun	wanxiang:diming:ccby4	qian jia wan cun
+place	香山教寺	xiangshanjiaosi	wanxiang:diming:ccby4	xiang shan jiao si
+place	大石站	dashizhan	wanxiang:diming:ccby4	da shi zhan
+place	洪相镇	hongxiangzhen	wanxiang:diming:ccby4	hong xiang zhen
+place	长洼山村	changwashancun	wanxiang:diming:ccby4	chang wa shan cun
+place	李家曹村	lijiacaocun	wanxiang:diming:ccby4	li jia cao cun
+place	唐田新村	tangtianxincun	wanxiang:diming:ccby4	tang tian xin cun
+place	十佳县	shijiaxian	wanxiang:diming:ccby4	shi jia xian
+place	河池市	hechishi	wanxiang:diming:ccby4	he chi shi
+place	化稍营镇	huashaoyingzhen	wanxiang:diming:ccby4	hua shao ying zhen
+place	蓝塘镇	lantangzhen	wanxiang:diming:ccby4	lan tang zhen
+place	郑庄子镇	zhengzhuangzizhen	wanxiang:diming:ccby4	zheng zhuang zi zhen
+place	所街乡	suojiexiang	wanxiang:diming:ccby4	suo jie xiang
+place	斋坛乡	zhaitanxiang	wanxiang:diming:ccby4	zhai tan xiang
+place	平庄子村	pingzhuangzicun	wanxiang:diming:ccby4	ping zhuang zi cun
+place	杨黄城村	yanghuangchengcun	wanxiang:diming:ccby4	yang huang cheng cun
+place	罗昶煜庄	luochangyuzhuang	wanxiang:diming:ccby4	luo chang yu zhuang
+place	窟窿湾村	kulongwancun	wanxiang:diming:ccby4	ku long wan cun
+place	葫芦套乡	hulutaoxiang	wanxiang:diming:ccby4	hu lu tao xiang
+place	南神头村	nanshentoucun	wanxiang:diming:ccby4	nan shen tou cun
+place	红牙合村	hongyahecun	wanxiang:diming:ccby4	hong ya he cun
+place	西瓮各庄	xiwenggezhuang	wanxiang:diming:ccby4	xi weng ge zhuang
+place	倒贴金村	daotiejincun	wanxiang:diming:ccby4	dao tie jin cun
+place	兴泰街道	xingtaijiedao	wanxiang:diming:ccby4	xing tai jie dao
+place	东流德村	dongliudecun	wanxiang:diming:ccby4	dong liu de cun
+place	仁首镇	renshouzhen	wanxiang:diming:ccby4	ren shou zhen
+place	阿恰勒乡	aqialexiang	wanxiang:diming:ccby4	a qia le xiang
+place	甘水坊村	ganshuifangcun	wanxiang:diming:ccby4	gan shui fang cun
+place	山亭镇	shantingzhen	wanxiang:diming:ccby4	shan ting zhen
+place	麦洛安村	mailuoancun	wanxiang:diming:ccby4	mai luo an cun
+place	大马营乡	damayingxiang	wanxiang:diming:ccby4	da ma ying xiang
+place	史格庄村	shigezhuangcun	wanxiang:diming:ccby4	shi ge zhuang cun
+place	虎王集村	huwangjicun	wanxiang:diming:ccby4	hu wang ji cun
+place	黄泥潭村	huangnitancun	wanxiang:diming:ccby4	huang ni tan cun
+place	大孝堡乡	daxiaobaoxiang	wanxiang:diming:ccby4	da xiao bao xiang
+place	白石头村	baishitoucun	wanxiang:diming:ccby4	bai shi tou cun
+place	熙岭乡	xilingxiang	wanxiang:diming:ccby4	xi ling xiang
+place	释迦寺	shijiasi	wanxiang:diming:ccby4	shi jia si
+place	乐家湾	lejiawan	wanxiang:diming:ccby4	le jia wan
+place	谷阳新村	guyangxincun	wanxiang:diming:ccby4	gu yang xin cun
+place	李家黄村	lijiahuangcun	wanxiang:diming:ccby4	li jia huang cun
+place	贾家庄村	jiajiazhuangcun	wanxiang:diming:ccby4	jia jia zhuang cun
+place	郝家湾村	haojiawancun	wanxiang:diming:ccby4	hao jia wan cun
+place	享堂街道	xiangtangjiedao	wanxiang:diming:ccby4	xiang tang jie dao
+place	罗溪乡	luoxixiang	wanxiang:diming:ccby4	luo xi xiang
+place	王家镇	wangjiazhen	wanxiang:diming:ccby4	wang jia zhen
+place	黄家坡村	huangjiapocun	wanxiang:diming:ccby4	huang jia po cun
+place	南雷埠村	nanleibucun	wanxiang:diming:ccby4	nan lei bu cun
+place	塘村乡	tangcunxiang	wanxiang:diming:ccby4	tang cun xiang
+place	葡萄县	putaoxian	wanxiang:diming:ccby4	pu tao xian
+place	大水沟乡	dashuigouxiang	wanxiang:diming:ccby4	da shui gou xiang
+place	费县北站	feixianbeizhan	wanxiang:diming:ccby4	fei xian bei zhan
+place	鸡峰镇	jifengzhen	wanxiang:diming:ccby4	ji feng zhen
+place	槐西坡村	huaixipocun	wanxiang:diming:ccby4	huai xi po cun
+place	南关街村	nanguanjiecun	wanxiang:diming:ccby4	nan guan jie cun
+place	老君庙镇	laojunmiaozhen	wanxiang:diming:ccby4	lao jun miao zhen
+place	南浦公园	nanpugongyuan	wanxiang:diming:ccby4	nan pu gong yuan
+place	惠家坡村	huijiapocun	wanxiang:diming:ccby4	hui jia po cun
+place	株洲市	zhuzhoushi	wanxiang:diming:ccby4	zhu zhou shi
+place	桃源东村	taoyuandongcun	wanxiang:diming:ccby4	tao yuan dong cun
+place	八里堡	balibao	wanxiang:diming:ccby4	ba li bao
+place	佛星镇	foxingzhen	wanxiang:diming:ccby4	fo xing zhen
+place	神耐川县	shennaichuanxian	wanxiang:diming:ccby4	shen nai chuan xian
+place	李子坝村	lizibacun	wanxiang:diming:ccby4	li zi ba cun
+place	池洞镇	chidongzhen	wanxiang:diming:ccby4	chi dong zhen
+place	田家峪村	tianjiayucun	wanxiang:diming:ccby4	tian jia yu cun
+place	仁爱区	renaiqu	wanxiang:diming:ccby4	ren ai qu
+place	丽都山庄	lidushanzhuang	wanxiang:diming:ccby4	li du shan zhuang
+place	光孝寺	guangxiaosi	wanxiang:diming:ccby4	guang xiao si
+place	老城街道	laochengjiedao	wanxiang:diming:ccby4	lao cheng jie dao
+place	平城镇	pingchengzhen	wanxiang:diming:ccby4	ping cheng zhen
+place	胡市镇	hushizhen	wanxiang:diming:ccby4	hu shi zhen
+place	禅家岩镇	chanjiayanzhen	wanxiang:diming:ccby4	chan jia yan zhen
+place	南岸新区	nananxinqu	wanxiang:diming:ccby4	nan an xin qu
+place	蒲麻镇	pumazhen	wanxiang:diming:ccby4	pu ma zhen
+place	江都区	jiangduqu	wanxiang:diming:ccby4	jiang du qu
+place	泉沟镇	quangouzhen	wanxiang:diming:ccby4	quan gou zhen
+place	徐王村	xuwangcun	wanxiang:diming:ccby4	xu wang cun
+place	蒲芦洲村	puluzhoucun	wanxiang:diming:ccby4	pu lu zhou cun
+place	宕昌县	tanchangxian	wanxiang:diming:ccby4	tan chang xian
+place	浙江上虞	zhejiangshangyu	wanxiang:diming:ccby4	zhe jiang shang yu
+place	南双庙村	nanshuangmiaocun	wanxiang:diming:ccby4	nan shuang miao cun
+place	镇万银村	zhenwanyincun	wanxiang:diming:ccby4	zhen wan yin cun
+place	桑堆镇	sangduizhen	wanxiang:diming:ccby4	sang dui zhen
+place	歙县	shexian	wanxiang:diming:ccby4	she xian
+place	张家港站	zhangjiagangzhan	wanxiang:diming:ccby4	zhang jia gang zhan
+place	友爱社区	youaishequ	wanxiang:diming:ccby4	you ai she qu
+place	北头岭村	beitoulingcun	wanxiang:diming:ccby4	bei tou ling cun
+place	耿官屯村	gengguantuncun	wanxiang:diming:ccby4	geng guan tun cun
+place	崖城镇	yachengzhen	wanxiang:diming:ccby4	ya cheng zhen
+place	太乙宫镇	taiyigongzhen	wanxiang:diming:ccby4	tai yi gong zhen
+place	关王庙乡	guanwangmiaoxiang	wanxiang:diming:ccby4	guan wang miao xiang
+place	东落坡村	dongluopocun	wanxiang:diming:ccby4	dong luo po cun
+place	碱水沟村	jianshuigoucun	wanxiang:diming:ccby4	jian shui gou cun
+place	白石渡镇	baishiduzhen	wanxiang:diming:ccby4	bai shi du zhen
+place	杨家林村	yangjialincun	wanxiang:diming:ccby4	yang jia lin cun
+place	崇礼县	chonglixian	wanxiang:diming:ccby4	chong li xian
+place	三岔镇	sanchazhen	wanxiang:diming:ccby4	san cha zhen
+place	中国佛寺	zhongguofosi	wanxiang:diming:ccby4	zhong guo fo si
+place	江洋畈	jiangyangfan	wanxiang:diming:ccby4	jiang yang fan
+place	孟子浜村	mengzibangcun	wanxiang:diming:ccby4	meng zi bang cun
+place	横岭镇	henglingzhen	wanxiang:diming:ccby4	heng ling zhen
+place	十里坪村	shilipingcun	wanxiang:diming:ccby4	shi li ping cun
+place	侯口街道	houkoujiedao	wanxiang:diming:ccby4	hou kou jie dao
+place	崇善寺	chongshansi	wanxiang:diming:ccby4	chong shan si
+place	鹤山镇	heshanzhen	wanxiang:diming:ccby4	he shan zhen
+place	福成镇	fuchengzhen	wanxiang:diming:ccby4	fu cheng zhen
+place	马游塘村	mayoutangcun	wanxiang:diming:ccby4	ma you tang cun
+place	东陂镇	dongbeizhen	wanxiang:diming:ccby4	dong bei zhen
+place	赵郎庄村	zhaolangzhuangcun	wanxiang:diming:ccby4	zhao lang zhuang cun
+place	武阳乡	wuyangxiang	wanxiang:diming:ccby4	wu yang xiang
+place	孙家坪乡	sunjiapingxiang	wanxiang:diming:ccby4	sun jia ping xiang
+place	江苏南通	jiangsunantong	wanxiang:diming:ccby4	jiang su nan tong
+place	利斯堡	lisibao	wanxiang:diming:ccby4	li si bao
+place	川西营村	chuanxiyingcun	wanxiang:diming:ccby4	chuan xi ying cun
+place	苦芦寨村	kuluzhaicun	wanxiang:diming:ccby4	ku lu zhai cun
+place	王家坳村	wangjiaaocun	wanxiang:diming:ccby4	wang jia ao cun
+place	金砂公园	jinshagongyuan	wanxiang:diming:ccby4	jin sha gong yuan
+place	庙子牌村	miaozipaicun	wanxiang:diming:ccby4	miao zi pai cun
+place	箭板镇	jianbanzhen	wanxiang:diming:ccby4	jian ban zhen
+place	曼谷公园	mangugongyuan	wanxiang:diming:ccby4	man gu gong yuan
+place	龙湾乡	longwanxiang	wanxiang:diming:ccby4	long wan xiang
+place	城西头村	chengxitoucun	wanxiang:diming:ccby4	cheng xi tou cun
+place	栗园社区	liyuanshequ	wanxiang:diming:ccby4	li yuan she qu
+place	盐仓街道	yancangjiedao	wanxiang:diming:ccby4	yan cang jie dao
+place	太子藏村	taizicangcun	wanxiang:diming:ccby4	tai zi cang cun
+place	龙口镇	longkouzhen	wanxiang:diming:ccby4	long kou zhen
+place	六十户乡	liushihuxiang	wanxiang:diming:ccby4	liu shi hu xiang
+place	西堂峪村	xitangyucun	wanxiang:diming:ccby4	xi tang yu cun
+place	蔡塘站	caitangzhan	wanxiang:diming:ccby4	cai tang zhan
+place	永兴街道	yongxingjiedao	wanxiang:diming:ccby4	yong xing jie dao
+place	米城庄村	michengzhuangcun	wanxiang:diming:ccby4	mi cheng zhuang cun
+place	文昌阁村	wenchanggecun	wanxiang:diming:ccby4	wen chang ge cun
+place	枸杞乡	gouqixiang	wanxiang:diming:ccby4	gou qi xiang
+place	时中乡	shizhongxiang	wanxiang:diming:ccby4	shi zhong xiang
+place	黄营村	huangyingcun	wanxiang:diming:ccby4	huang ying cun
+place	化楼镇	hualouzhen	wanxiang:diming:ccby4	hua lou zhen
+place	魏家庄村	weijiazhuangcun	wanxiang:diming:ccby4	wei jia zhuang cun
+place	五津街道	wujinjiedao	wanxiang:diming:ccby4	wu jin jie dao
+place	就在李村	jiuzailicun	wanxiang:diming:ccby4	jiu zai li cun
+place	贾塘乡	jiatangxiang	wanxiang:diming:ccby4	jia tang xiang
+place	程家窑村	chengjiayaocun	wanxiang:diming:ccby4	cheng jia yao cun
+place	西豆山村	xidoushancun	wanxiang:diming:ccby4	xi dou shan cun
+place	许堡乡	xubaoxiang	wanxiang:diming:ccby4	xu bao xiang
+place	盖玉镇	gaiyuzhen	wanxiang:diming:ccby4	gai yu zhen
+place	安家海村	anjiahaicun	wanxiang:diming:ccby4	an jia hai cun
+place	圆城寺	yuanchengsi	wanxiang:diming:ccby4	yuan cheng si
+place	燕岭公园	yanlinggongyuan	wanxiang:diming:ccby4	yan ling gong yuan
+place	谢家楼村	xiejialoucun	wanxiang:diming:ccby4	xie jia lou cun
+place	邑城镇	yichengzhen	wanxiang:diming:ccby4	yi cheng zhen
+place	嘉禾新村	jiahexincun	wanxiang:diming:ccby4	jia he xin cun
+place	连平县	lianpingxian	wanxiang:diming:ccby4	lian ping xian
+abbrev	女童	nt	wanxiang:abbrev:ccby4	nv tong
+abbrev	饿死	es	wanxiang:abbrev:ccby4	e si
+abbrev	上次	uc	wanxiang:abbrev:ccby4	shang ci
+abbrev	短线	dx	wanxiang:abbrev:ccby4	duan xian
+abbrev	儿戏	ex	wanxiang:abbrev:ccby4	er xi
+abbrev	上下	ux	wanxiang:abbrev:ccby4	shang xia
+abbrev	缺口	qk	wanxiang:abbrev:ccby4	que kou
+abbrev	女仆	np	wanxiang:abbrev:ccby4	nv pu
+abbrev	嘴巴	zb	wanxiang:abbrev:ccby4	zui ba
+abbrev	拆分	if	wanxiang:abbrev:ccby4	chai fen
+abbrev	很难	hn	wanxiang:abbrev:ccby4	hen nan
+abbrev	仍是	ru	wanxiang:abbrev:ccby4	reng shi
+abbrev	体育	ty	wanxiang:abbrev:ccby4	ti yu
+abbrev	觉得	jd	wanxiang:abbrev:ccby4	jue de
+abbrev	比方	bf	wanxiang:abbrev:ccby4	bi fang
+abbrev	再三	zs	wanxiang:abbrev:ccby4	zai san
+abbrev	备案	ba	wanxiang:abbrev:ccby4	bei an
+abbrev	参与	cy	wanxiang:abbrev:ccby4	can yu
+abbrev	链接	lj	wanxiang:abbrev:ccby4	lian jie
+abbrev	挂断	gd	wanxiang:abbrev:ccby4	gua duan
+abbrev	奇偶	jo	wanxiang:abbrev:ccby4	ji ou
+abbrev	极为	jw	wanxiang:abbrev:ccby4	ji wei
+abbrev	性别	xb	wanxiang:abbrev:ccby4	xing bie
+abbrev	电脑	dn	wanxiang:abbrev:ccby4	dian nao
+abbrev	拉萨	ls	wanxiang:abbrev:ccby4	la sa
+abbrev	组成	zi	wanxiang:abbrev:ccby4	zu cheng
+abbrev	内外	nw	wanxiang:abbrev:ccby4	nei wai
+abbrev	答案	da	wanxiang:abbrev:ccby4	da an
+abbrev	不在	bz	wanxiang:abbrev:ccby4	bu zai
+abbrev	阿爸	ab	wanxiang:abbrev:ccby4	a ba
+abbrev	选择	xz	wanxiang:abbrev:ccby4	xuan ze
+abbrev	重码	im	wanxiang:abbrev:ccby4	chong ma
+abbrev	相反	xf	wanxiang:abbrev:ccby4	xiang fan
+abbrev	手册	uc	wanxiang:abbrev:ccby4	shou ce
+abbrev	穿过	ig	wanxiang:abbrev:ccby4	chuan guo
+abbrev	仓库	ck	wanxiang:abbrev:ccby4	cang ku
+abbrev	因为	yw	wanxiang:abbrev:ccby4	yin wei
+abbrev	耳边	eb	wanxiang:abbrev:ccby4	er bian
+abbrev	太热	tr	wanxiang:abbrev:ccby4	tai re
+abbrev	左边	zb	wanxiang:abbrev:ccby4	zuo bian
+abbrev	阿婆	ap	wanxiang:abbrev:ccby4	a po
+abbrev	两张	lv	wanxiang:abbrev:ccby4	liang zhang
+abbrev	话题	ht	wanxiang:abbrev:ccby4	hua ti
+abbrev	无奈	wn	wanxiang:abbrev:ccby4	wu nai
+abbrev	万恶	we	wanxiang:abbrev:ccby4	wan e
+abbrev	找人	vr	wanxiang:abbrev:ccby4	zhao ren
+abbrev	瓶子	pz	wanxiang:abbrev:ccby4	ping zi
+abbrev	发货	fh	wanxiang:abbrev:ccby4	fa huo
+abbrev	早年	zn	wanxiang:abbrev:ccby4	zao nian
+abbrev	现代	xd	wanxiang:abbrev:ccby4	xian dai
+abbrev	分类	fl	wanxiang:abbrev:ccby4	fen lei
+abbrev	结束	ju	wanxiang:abbrev:ccby4	jie shu
+abbrev	拉着	lv	wanxiang:abbrev:ccby4	la zhe
+abbrev	哈哈	hh	wanxiang:abbrev:ccby4	ha ha
+abbrev	旁人	pr	wanxiang:abbrev:ccby4	pang ren
+abbrev	意见	yj	wanxiang:abbrev:ccby4	yi jian
+abbrev	各位	gw	wanxiang:abbrev:ccby4	ge wei
+abbrev	慷慨	kk	wanxiang:abbrev:ccby4	kang kai
+abbrev	普查	pi	wanxiang:abbrev:ccby4	pu cha
+abbrev	特工	tg	wanxiang:abbrev:ccby4	te gong
+abbrev	按个	ag	wanxiang:abbrev:ccby4	an ge
+abbrev	仍可	rk	wanxiang:abbrev:ccby4	reng ke
+abbrev	专家	vj	wanxiang:abbrev:ccby4	zhuan jia
+abbrev	海岸	ha	wanxiang:abbrev:ccby4	hai an
+abbrev	怎样	zy	wanxiang:abbrev:ccby4	zen yang
+abbrev	消费	xf	wanxiang:abbrev:ccby4	xiao fei
+abbrev	忠诚	vi	wanxiang:abbrev:ccby4	zhong cheng
+abbrev	泡沫	pm	wanxiang:abbrev:ccby4	pao mo
+abbrev	高额	ge	wanxiang:abbrev:ccby4	gao e
+abbrev	列出	li	wanxiang:abbrev:ccby4	lie chu
+abbrev	真正	vv	wanxiang:abbrev:ccby4	zhen zheng
+abbrev	阿哥	ag	wanxiang:abbrev:ccby4	a ge
+abbrev	啊不	ab	wanxiang:abbrev:ccby4	a bu
+abbrev	团购	tg	wanxiang:abbrev:ccby4	tuan gou
+abbrev	排水	pu	wanxiang:abbrev:ccby4	pai shui
+abbrev	持久	ij	wanxiang:abbrev:ccby4	chi jiu
+abbrev	认真	rv	wanxiang:abbrev:ccby4	ren zhen
+abbrev	入门	rm	wanxiang:abbrev:ccby4	ru men
+abbrev	点开	dk	wanxiang:abbrev:ccby4	dian kai
+abbrev	然而	re	wanxiang:abbrev:ccby4	ran er
+abbrev	如何	rh	wanxiang:abbrev:ccby4	ru he
+abbrev	日线	rx	wanxiang:abbrev:ccby4	ri xian
+abbrev	头脑	tn	wanxiang:abbrev:ccby4	tou nao
+abbrev	全程	qc	wanxiang:abbrev:ccby4	quan cheng
+abbrev	冲突	it	wanxiang:abbrev:ccby4	chong tu
+abbrev	推送	ts	wanxiang:abbrev:ccby4	tui song
+abbrev	胎儿	te	wanxiang:abbrev:ccby4	tai er
+abbrev	做了	zl	wanxiang:abbrev:ccby4	zuo le
+abbrev	传统	it	wanxiang:abbrev:ccby4	chuan tong
+abbrev	侧耳	ce	wanxiang:abbrev:ccby4	ce er
+abbrev	风采	fc	wanxiang:abbrev:ccby4	feng cai
+abbrev	事情	uq	wanxiang:abbrev:ccby4	shi qing
+abbrev	楼下	lx	wanxiang:abbrev:ccby4	lou xia
+abbrev	提前	tq	wanxiang:abbrev:ccby4	ti qian
+abbrev	性格	xg	wanxiang:abbrev:ccby4	xing ge
+abbrev	撞死	vs	wanxiang:abbrev:ccby4	zhuang si
+abbrev	垂直	iv	wanxiang:abbrev:ccby4	chui zhi
+abbrev	艾草	ac	wanxiang:abbrev:ccby4	ai cao
+abbrev	很多	hd	wanxiang:abbrev:ccby4	hen duo
+abbrev	为啥	ws	wanxiang:abbrev:ccby4	wei sha
+abbrev	批准	pv	wanxiang:abbrev:ccby4	pi zhun
+abbrev	除非	if	wanxiang:abbrev:ccby4	chu fei
+abbrev	如题	rt	wanxiang:abbrev:ccby4	ru ti
+abbrev	情绪	qx	wanxiang:abbrev:ccby4	qing xu
+abbrev	撒手	su	wanxiang:abbrev:ccby4	sa shou
+abbrev	而况	ek	wanxiang:abbrev:ccby4	er kuang
+abbrev	下来	xl	wanxiang:abbrev:ccby4	xia lai
+abbrev	随着	sv	wanxiang:abbrev:ccby4	sui zhe
+abbrev	样子	yz	wanxiang:abbrev:ccby4	yang zi
+abbrev	迥然	jr	wanxiang:abbrev:ccby4	jiong ran
+abbrev	频率	pl	wanxiang:abbrev:ccby4	pin lv
+abbrev	按钮	an	wanxiang:abbrev:ccby4	an niu
+abbrev	层次	cc	wanxiang:abbrev:ccby4	ceng ci
+abbrev	服了	fl	wanxiang:abbrev:ccby4	fu le
+abbrev	喷雾	pw	wanxiang:abbrev:ccby4	pen wu
+abbrev	铁路	tl	wanxiang:abbrev:ccby4	tie lu
+abbrev	装备	vb	wanxiang:abbrev:ccby4	zhuang bei
+abbrev	战争	vv	wanxiang:abbrev:ccby4	zhan zheng
+abbrev	开心	kx	wanxiang:abbrev:ccby4	kai xin
+abbrev	方便	fb	wanxiang:abbrev:ccby4	fang bian
+abbrev	球员	qy	wanxiang:abbrev:ccby4	qiu yuan
+abbrev	你好	nh	wanxiang:abbrev:ccby4	ni hao
+abbrev	厕所	cs	wanxiang:abbrev:ccby4	ce suo
+abbrev	运动	yd	wanxiang:abbrev:ccby4	yun dong
+abbrev	深色	us	wanxiang:abbrev:ccby4	shen se
+abbrev	名为	mw	wanxiang:abbrev:ccby4	ming wei
+abbrev	而不	eb	wanxiang:abbrev:ccby4	er bu
+abbrev	外面	wm	wanxiang:abbrev:ccby4	wai mian
+abbrev	说过	ug	wanxiang:abbrev:ccby4	shuo guo
+abbrev	承认	ir	wanxiang:abbrev:ccby4	cheng ren
+abbrev	总额	ze	wanxiang:abbrev:ccby4	zong e
+abbrev	晴天	qt	wanxiang:abbrev:ccby4	qing tian
+abbrev	分割	fg	wanxiang:abbrev:ccby4	fen ge
+abbrev	湖南	hn	wanxiang:abbrev:ccby4	hu nan
+abbrev	说了	ul	wanxiang:abbrev:ccby4	shuo le
+abbrev	蔑视	mu	wanxiang:abbrev:ccby4	mie shi
+abbrev	根本	gb	wanxiang:abbrev:ccby4	gen ben
+abbrev	虚实	xu	wanxiang:abbrev:ccby4	xu shi
+abbrev	并非	bf	wanxiang:abbrev:ccby4	bing fei
+abbrev	走了	zl	wanxiang:abbrev:ccby4	zou le
+abbrev	扭转	nv	wanxiang:abbrev:ccby4	niu zhuan
+abbrev	脆皮	cp	wanxiang:abbrev:ccby4	cui pi
+abbrev	重庆	iq	wanxiang:abbrev:ccby4	chong qing
+abbrev	厚恩	he	wanxiang:abbrev:ccby4	hou en
+abbrev	角色	js	wanxiang:abbrev:ccby4	jue se
+abbrev	算术	su	wanxiang:abbrev:ccby4	suan shu
+abbrev	漫步	mb	wanxiang:abbrev:ccby4	man bu
+abbrev	而言	ey	wanxiang:abbrev:ccby4	er yan
+abbrev	办案	ba	wanxiang:abbrev:ccby4	ban an
+abbrev	不算数	bsu	wanxiang:abbrev:ccby4	bu suan shu
+abbrev	照相馆	vxg	wanxiang:abbrev:ccby4	zhao xiang guan
+abbrev	可不填	kbt	wanxiang:abbrev:ccby4	ke bu tian
+abbrev	抢饭碗	qfw	wanxiang:abbrev:ccby4	qiang fan wan
+abbrev	配得上	pdu	wanxiang:abbrev:ccby4	pei de shang
+abbrev	摸不着	mbv	wanxiang:abbrev:ccby4	mo bu zhao
+abbrev	我也是	wyu	wanxiang:abbrev:ccby4	wo ye shi
+abbrev	包围圈	bwq	wanxiang:abbrev:ccby4	bao wei quan
+abbrev	二狗子	egz	wanxiang:abbrev:ccby4	er gou zi
+abbrev	与其说	yqu	wanxiang:abbrev:ccby4	yu qi shuo
+abbrev	拖下去	txq	wanxiang:abbrev:ccby4	tuo xia qu
+abbrev	倾向于	qxy	wanxiang:abbrev:ccby4	qing xiang yu
+abbrev	走不了	zbl	wanxiang:abbrev:ccby4	zou bu liao
+abbrev	怎么做	zmz	wanxiang:abbrev:ccby4	zen me zuo
+abbrev	怎么说	zmu	wanxiang:abbrev:ccby4	zen me shuo
+abbrev	那不行	nbx	wanxiang:abbrev:ccby4	na bu xing
+abbrev	五边形	wbx	wanxiang:abbrev:ccby4	wu bian xing
+abbrev	不是个	bsg	wanxiang:abbrev:ccby4	bu shi ge
+abbrev	北戴河	bdh	wanxiang:abbrev:ccby4	bei dai he
+abbrev	没事的	mud	wanxiang:abbrev:ccby4	mei shi de
+abbrev	免疫力	myl	wanxiang:abbrev:ccby4	mian yi li
+abbrev	传达室	idu	wanxiang:abbrev:ccby4	chuan da shi
+abbrev	退一步	tyb	wanxiang:abbrev:ccby4	tui yi bu
+abbrev	解不了	jbl	wanxiang:abbrev:ccby4	jie bu liao
+abbrev	不动产	bdi	wanxiang:abbrev:ccby4	bu dong chan
+abbrev	豪华版	hhb	wanxiang:abbrev:ccby4	hao hua ban
+abbrev	进口量	jkl	wanxiang:abbrev:ccby4	jin kou liang
+abbrev	没人性	mrx	wanxiang:abbrev:ccby4	mei ren xing
+abbrev	有效果	yxg	wanxiang:abbrev:ccby4	you xiao guo
+abbrev	那也是	nyu	wanxiang:abbrev:ccby4	na ye shi
+abbrev	做不了	zbl	wanxiang:abbrev:ccby4	zuo bu liao
+abbrev	不合群	bhq	wanxiang:abbrev:ccby4	bu he qun
+abbrev	比比看	bbk	wanxiang:abbrev:ccby4	bi bi kan
+abbrev	取消了	qxl	wanxiang:abbrev:ccby4	qu xiao le
+abbrev	自驾游	zjy	wanxiang:abbrev:ccby4	zi jia you
+abbrev	尽责任	jzr	wanxiang:abbrev:ccby4	jin ze ren
+abbrev	这么点	vmd	wanxiang:abbrev:ccby4	zhe me dian
+abbrev	再不济	zbj	wanxiang:abbrev:ccby4	zai bu ji
+abbrev	在这里	zvl	wanxiang:abbrev:ccby4	zai zhe li
+abbrev	分封制	ffv	wanxiang:abbrev:ccby4	fen feng zhi
+abbrev	三分钟	sfv	wanxiang:abbrev:ccby4	san fen zhong
+abbrev	咋回事	zhu	wanxiang:abbrev:ccby4	za hui shi
+abbrev	比丘尼	bqn	wanxiang:abbrev:ccby4	bi qiu ni
+abbrev	不如说	bru	wanxiang:abbrev:ccby4	bu ru shuo
+abbrev	在半空	zbk	wanxiang:abbrev:ccby4	zai ban kong
+abbrev	我不用	wby	wanxiang:abbrev:ccby4	wo bu yong
+abbrev	不太会	bth	wanxiang:abbrev:ccby4	bu tai hui
+abbrev	古典乐	gdy	wanxiang:abbrev:ccby4	gu dian yue
+abbrev	我不会	wbh	wanxiang:abbrev:ccby4	wo bu hui
+abbrev	快完了	kwl	wanxiang:abbrev:ccby4	kuai wan le
+abbrev	你最好	nzh	wanxiang:abbrev:ccby4	ni zui hao
+abbrev	结构性	jgx	wanxiang:abbrev:ccby4	jie gou xing
+abbrev	你认为	nrw	wanxiang:abbrev:ccby4	ni ren wei
+abbrev	更像是	gxu	wanxiang:abbrev:ccby4	geng xiang shi
+abbrev	写字楼	xzl	wanxiang:abbrev:ccby4	xie zi lou
+abbrev	字幕组	zmz	wanxiang:abbrev:ccby4	zi mu zu
+abbrev	我们的	wmd	wanxiang:abbrev:ccby4	wo men de
+abbrev	月亮门	ylm	wanxiang:abbrev:ccby4	yue liang men
+abbrev	百分率	bfl	wanxiang:abbrev:ccby4	bai fen lv
+abbrev	观察到	gid	wanxiang:abbrev:ccby4	guan cha dao
+abbrev	听得懂	tdd	wanxiang:abbrev:ccby4	ting de dong
+abbrev	时间线	sjx	wanxiang:abbrev:ccby4	shi jian xian
+abbrev	葡萄酒	ptj	wanxiang:abbrev:ccby4	pu tao jiu
+abbrev	一只手	yvu	wanxiang:abbrev:ccby4	yi zhi shou
+abbrev	右下角	yxj	wanxiang:abbrev:ccby4	you xia jiao
+abbrev	单眼皮	dyp	wanxiang:abbrev:ccby4	dan yan pi
+abbrev	县政府	xvf	wanxiang:abbrev:ccby4	xian zheng fu
+abbrev	芝麻酱	vmj	wanxiang:abbrev:ccby4	zhi ma jiang
+abbrev	牧羊犬	myq	wanxiang:abbrev:ccby4	mu yang quan
+abbrev	地方上	dfu	wanxiang:abbrev:ccby4	di fang shang
+abbrev	保险单	bxd	wanxiang:abbrev:ccby4	bao xian dan
+abbrev	昆明市	kmu	wanxiang:abbrev:ccby4	kun ming shi
+abbrev	一堆人	ydr	wanxiang:abbrev:ccby4	yi dui ren
+abbrev	优先股	yxg	wanxiang:abbrev:ccby4	you xian gu
+abbrev	几年前	jnq	wanxiang:abbrev:ccby4	ji nian qian
+abbrev	避雷针	blv	wanxiang:abbrev:ccby4	bi lei zhen
+abbrev	下半身	xbu	wanxiang:abbrev:ccby4	xia ban shen
+abbrev	怎么算	zms	wanxiang:abbrev:ccby4	zen me suan
+abbrev	摇滚乐	ygy	wanxiang:abbrev:ccby4	yao gun yue
+abbrev	抚养费	fyf	wanxiang:abbrev:ccby4	fu yang fei
+abbrev	想了想	xlx	wanxiang:abbrev:ccby4	xiang le xiang
+abbrev	也只是	yvu	wanxiang:abbrev:ccby4	ye zhi shi
+abbrev	见光死	jgs	wanxiang:abbrev:ccby4	jian guang si
+abbrev	黑匣子	hxz	wanxiang:abbrev:ccby4	hei xia zi
+abbrev	水电费	udf	wanxiang:abbrev:ccby4	shui dian fei
+abbrev	类似于	lsy	wanxiang:abbrev:ccby4	lei si yu
+abbrev	总任务	zrw	wanxiang:abbrev:ccby4	zong ren wu
+abbrev	冒牌货	mph	wanxiang:abbrev:ccby4	mao pai huo
+abbrev	小白鼠	xbu	wanxiang:abbrev:ccby4	xiao bai shu
+abbrev	一等奖	ydj	wanxiang:abbrev:ccby4	yi deng jiang
+abbrev	男孩子	nhz	wanxiang:abbrev:ccby4	nan hai zi
+abbrev	二愣子	elz	wanxiang:abbrev:ccby4	er leng zi
+abbrev	不会再	bhz	wanxiang:abbrev:ccby4	bu hui zai
+abbrev	责任险	zrx	wanxiang:abbrev:ccby4	ze ren xian
+abbrev	淇澳岛	qad	wanxiang:abbrev:ccby4	qi yu dao
+abbrev	意大利	ydl	wanxiang:abbrev:ccby4	yi da li
+abbrev	刚开始	gku	wanxiang:abbrev:ccby4	gang kai shi
+abbrev	没调好	mth	wanxiang:abbrev:ccby4	mei tiao hao
+abbrev	驱逐令	qvl	wanxiang:abbrev:ccby4	qu zhu ling
+abbrev	为他们	wtm	wanxiang:abbrev:ccby4	wei ta men

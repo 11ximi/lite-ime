@@ -1,0 +1,5 @@
+// Icon index 0 (ID 1): Lite IME brand logo shown in Win+Space & right-side taskbar indicator
+1   ICON "../assets/LiteIME.ico"
+// Language Bar GUID_LBI_INPUTMODE left-side mode badges ([中] / [A])
+101 ICON "../assets/mode-zh.ico"
+102 ICON "../assets/mode-en.ico"

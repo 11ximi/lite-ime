@@ -1,0 +1,12 @@
+data/raw/
+data/bench/
+data/benchmarks/
+data/*.lm
+bin/
+dist/
+tsf/build-*/
+*.tmp
+resources/windows-amd64/
+/engine.test
+__pycache__/
+*.pyc

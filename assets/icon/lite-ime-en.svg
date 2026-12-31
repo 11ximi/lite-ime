@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <!-- Muted calm slate palette matching Lite Clip paused state -->
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7c8596"/>
+      <stop offset="1" stop-color="#535b6b"/>
+    </linearGradient>
+    <linearGradient id="keyDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#353c48"/>
+      <stop offset="1" stop-color="#1d222b"/>
+    </linearGradient>
+  </defs>
+  <!-- Edge-to-edge muted slate keyboard icon for English tray state -->
+  <rect x="0" y="0" width="256" height="256" rx="54" fill="url(#bg)"/>
+  <rect x="20" y="34" width="216" height="188" rx="26" fill="#2c3340" fill-opacity="0.34"/>
+  <!-- Top row -->
+  <rect x="29" y="45" width="60" height="72" rx="15" fill="#c7ceda"/>
+  <rect x="31" y="44" width="56" height="58" rx="13" fill="#f3f5f8"/>
+
+  <rect x="98" y="45" width="60" height="72" rx="15" fill="#c7ceda"/>
+  <rect x="100" y="44" width="56" height="58" rx="13" fill="#f3f5f8"/>
+
+  <rect x="167" y="45" width="60" height="72" rx="15" fill="#151920"/>
+  <rect x="169" y="44" width="56" height="58" rx="13" fill="url(#keyDark)"/>
+  <path d="M210 62 L210 74 Q210 78 206 78 L186 78 M194 69 L185 78 L194 87"
+        fill="none" stroke="#c8d1e0" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Bottom spacebar -->
+  <rect x="29" y="133" width="198" height="76" rx="17" fill="#c7ceda"/>
+  <rect x="31" y="132" width="194" height="61" rx="14" fill="#f3f5f8"/>
+</svg>

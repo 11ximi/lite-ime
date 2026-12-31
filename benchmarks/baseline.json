@@ -1,0 +1,104 @@
+{
+  "timestamp": "2026-12-31T03:18:55Z",
+  "model_file": "lite-ime-v5.lm",
+  "model_size_mb": 58.63,
+  "load_ms": 62.41,
+  "vocab": 200000,
+  "bigrams": 3200000,
+  "trigrams": 3200000,
+  "golden_pass": 97,
+  "golden_total": 97,
+  "l2_short": [
+    {
+      "name": "short_full",
+      "count": 100,
+      "top1_pct": 92,
+      "top5_pct": 100,
+      "p50_ms": 0.7,
+      "p99_ms": 2.58
+    },
+    {
+      "name": "mixed",
+      "count": 30,
+      "top1_pct": 93.33,
+      "top5_pct": 100,
+      "p50_ms": 1.64,
+      "p99_ms": 8.68
+    },
+    {
+      "name": "abbrev",
+      "count": 20,
+      "top1_pct": 45,
+      "top5_pct": 95,
+      "p50_ms": 5.46,
+      "p99_ms": 18.2
+    }
+  ],
+  "dev_domains": [
+    {
+      "name": "dev_articles_1119",
+      "count": 200,
+      "top1_pct": 77,
+      "top5_pct": 87,
+      "char_acc_pct": 95.62,
+      "p50_ms": 5.13,
+      "p99_ms": 34.81
+    },
+    {
+      "name": "dev_articles_1123",
+      "count": 195,
+      "top1_pct": 80.51,
+      "top5_pct": 88.72,
+      "char_acc_pct": 96.04,
+      "p50_ms": 4.98,
+      "p99_ms": 25.78
+    },
+    {
+      "name": "dev_lccc_valid",
+      "count": 1000,
+      "top1_pct": 78.8,
+      "top5_pct": 89.7,
+      "char_acc_pct": 94.77,
+      "p50_ms": 2.72,
+      "p99_ms": 12.71
+    }
+  ],
+  "l3_holdout_domains": [
+    {
+      "name": "articles_2026_12_21",
+      "count": 158,
+      "top1_pct": 76.58,
+      "top5_pct": 85.44,
+      "char_acc_pct": 95.36,
+      "p50_ms": 5.38,
+      "p99_ms": 19.18
+    },
+    {
+      "name": "articles_2026_12_28",
+      "count": 204,
+      "top1_pct": 76.96,
+      "top5_pct": 85.78,
+      "char_acc_pct": 95.69,
+      "p50_ms": 4.92,
+      "p99_ms": 23.06
+    },
+    {
+      "name": "zhihu_2026_11_18",
+      "count": 2784,
+      "top1_pct": 74.53,
+      "top5_pct": 85.67,
+      "char_acc_pct": 95.21,
+      "p50_ms": 2.97,
+      "p99_ms": 10.07
+    },
+    {
+      "name": "lccc_chat_test",
+      "count": 1000,
+      "top1_pct": 77.4,
+      "top5_pct": 88.4,
+      "char_acc_pct": 94.72,
+      "p50_ms": 1.51,
+      "p99_ms": 4.29
+    }
+  ]
+}

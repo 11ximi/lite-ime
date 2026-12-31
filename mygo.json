@@ -1,0 +1,25 @@
+{
+  "name": "LiteIME",
+  "slug": "lite-ime",
+  "identifier": "io.lite-ime.desktop",
+  "version": "0.3.0",
+  "main": "./cmd/lite-ime",
+  "out": "dist",
+  "updates": {
+    "publicKey": "I8W3E5GZmi1ScBFTqE4pI7dUzdGajeMREVi9o0hcg/4=",
+    "github": "11ximi/lite-ime",
+    "deltas": 0
+  },
+  "windows": {
+    "displayName": "Lite IME",
+    "installDirName": "LiteIME",
+    "icon": "assets/LiteIME.ico"
+  },
+  "resources": [
+    "LICENSE",
+    "NOTICE.md",
+    "THIRD_PARTY_NOTICES.txt",
+    "assets/LiteIME.ico",
+    "README.md"
+  ]
+}

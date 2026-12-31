@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <!-- Lite-family sky-blue squircle gradient -->
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#64a7f4"/>
+      <stop offset="1" stop-color="#3570c9"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.46"/>
+      <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.03"/>
+    </linearGradient>
+    <!-- Subtle recessed keyboard tray well -->
+    <linearGradient id="wellBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22529e" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#1b4386" stop-opacity="0.22"/>
+    </linearGradient>
+    <!-- Sculpted matte-white keycap skirt & top dish -->
+    <linearGradient id="wSkirt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3ecf8"/>
+      <stop offset="0.55" stop-color="#d2dff2"/>
+      <stop offset="1" stop-color="#b7c9e6"/>
+    </linearGradient>
+    <linearGradient id="wTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.72" stop-color="#f5f8fe"/>
+      <stop offset="1" stop-color="#eaf1fb"/>
+    </linearGradient>
+    <!-- Sculpted matte-charcoal accent keycap -->
+    <linearGradient id="dSkirt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#29303e"/>
+      <stop offset="1" stop-color="#12161f"/>
+    </linearGradient>
+    <linearGradient id="dTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3c4557"/>
+      <stop offset="1" stop-color="#242a36"/>
+    </linearGradient>
+    <!-- Luminous sky-blue Enter glyph -->
+    <linearGradient id="enterGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9ad0ff"/>
+      <stop offset="1" stop-color="#6cb3ff"/>
+    </linearGradient>
+    <filter id="keyShadow" x="-18%" y="-18%" width="136%" height="150%">
+      <feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="#0d2552" flood-opacity="0.30"/>
+    </filter>
+    <filter id="glyphGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#64b5ff" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Base squircle -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bg)"/>
+  <rect x="9.5" y="9.5" width="237" height="237" rx="54.5" fill="none" stroke="url(#rim)" stroke-width="3"/>
+
+  <!-- Subtle recessed keyboard well -->
+  <rect x="31" y="51" width="194" height="154" rx="22" fill="url(#wellBg)" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5"/>
+
+  <!-- 4 Sculpted Mechanical Keycaps -->
+  <g filter="url(#keyShadow)">
+    <!-- Top-Left White Key -->
+    <rect x="39" y="59" width="54" height="62" rx="13" fill="url(#wSkirt)"/>
+    <rect x="43.5" y="61.5" width="45" height="46.5" rx="9.5" fill="url(#wTop)"/>
+    <rect x="44.2" y="62.2" width="43.6" height="45.1" rx="8.8" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="1.2"/>
+
+    <!-- Top-Middle White Key -->
+    <rect x="101" y="59" width="54" height="62" rx="13" fill="url(#wSkirt)"/>
+    <rect x="105.5" y="61.5" width="45" height="46.5" rx="9.5" fill="url(#wTop)"/>
+    <rect x="106.2" y="62.2" width="43.6" height="45.1" rx="8.8" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="1.2"/>
+
+    <!-- Top-Right Charcoal Enter Key -->
+    <rect x="163" y="59" width="54" height="62" rx="13" fill="url(#dSkirt)"/>
+    <rect x="167.5" y="61.5" width="45" height="46.5" rx="9.5" fill="url(#dTop)"/>
+    <rect x="168.2" y="62.2" width="43.6" height="45.1" rx="8.8" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1.2"/>
+    <path d="M200 77 L200 85.5 Q200 89 196.5 89 L180 89 M186 82.5 L179 89 L186 95.5"
+          fill="none" stroke="url(#enterGlow)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" filter="url(#glyphGlow)"/>
+
+    <!-- Bottom Full-Width Sculpted Spacebar -->
+    <rect x="39" y="131" width="178" height="66" rx="14" fill="url(#wSkirt)"/>
+    <rect x="43.5" y="133.5" width="169" height="49.5" rx="10" fill="url(#wTop)"/>
+    <rect x="44.2" y="134.2" width="167.6" height="48.1" rx="9.3" fill="none" stroke="#ffffff" stroke-opacity="0.92" stroke-width="1.2"/>
+  </g>
+</svg>

@@ -1,0 +1,193 @@
+package desktop
+
+import (
+	"testing"
+
+	"github.com/11ximi/lite-ui/trayui"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/11ximi/lite-ime/internal/i18n"
+	"github.com/11ximi/lite-ime/internal/ipc"
+	"github.com/11ximi/lite-ime/internal/shuangpin"
+)
+
+func TestCandidateViewHeadless(t *testing.T) {
+	ui.TakeTurn(t)
+	st := NewState()
+	clickedSlot := -1
+	st.OnSelectCandidate = func(slot int) { clickedSlot = slot }
+
+	tt := ui.NewTester(func() { CandidateView(st) }, 560, 72)
+	st.ApplySnapshot(ipc.UISnapshot{
+		Visible:    true,
+		Preedit:    "jin tian tian qi",
+		Candidates: []string{"今天天气", "金田天气", "今天天晴"},
+		FromUser:   []bool{true, false, false},
+		Page:       0,
+		TotalPages: 3,
+		Highlight:  0,
+		Mode:       "zh",
+	})
+	tt.Frame()
+
+	if !tt.HasText("今天天气") || !tt.HasText("金田天气") {
+		t.Fatalf("candidate texts missing, got: %v", tt.Texts())
+	}
+	if tt.HasText("今天天气·") {
+		t.Fatalf("unexpected dot suffix on user candidate")
+	}
+
+	tt.Click("金田天气")
+	if clickedSlot != 1 {
+		t.Fatalf("expected clicked slot 1, got %d", clickedSlot)
+	}
+
+	tt.SetDark(true)
+	st.LayoutIdx.Set(1)
+	tt.Frame()
+	if !tt.HasText("今天天气") {
+		t.Fatalf("vertical candidate view missing text")
+	}
+
+	st.ApplySnapshot(ipc.UISnapshot{ModeBadge: "En"})
+	tt.Frame()
+	if !tt.HasText("En") {
+		t.Fatalf("mode badge 'En' not rendered, got: %v", tt.Texts())
+	}
+
+	if u := tt.Untracked(); len(u) != 0 {
+		t.Errorf("untracked signal reads = %v, want empty", u)
+	}
+	if w := tt.OwnedWrites(); len(w) != 0 {
+		t.Errorf("forbidden owned writes = %v, want empty", w)
+	}
+	if se := tt.StaticEffects(); len(se) != 0 {
+		t.Errorf("static effects = %v, want empty", se)
+	}
+}
+
+func TestSettingsViewHeadless(t *testing.T) {
+	ui.TakeTurn(t)
+	i18n.SetLanguage(i18n.Chinese)
+	st := NewState()
+	st.Language.Set(i18n.Chinese)
+	st.DisplayLang.Set(i18n.Chinese)
+	st.ModelSummary.Set("v10 (63.4 MB)")
+	st.UserWords.Set(12)
+
+	var gotScheme shuangpin.SchemeName
+	var gotLayout bool
+	var gotPageSize int
+	var gotLang string
+	cleared := false
+	st.OnSchemeChange = func(sc shuangpin.SchemeName) { gotScheme = sc }
+	st.OnLayoutChange = func(v bool) { gotLayout = v }
+	st.OnPageSizeChange = func(n int) { gotPageSize = n }
+	st.OnLanguageChange = func(code string) { gotLang = code }
+	st.OnClearUserDict = func() { cleared = true }
+
+	tt := ui.NewTester(func() { SettingsView(st) }, 740, 760)
+	tt.Frame()
+
+	// Tab 0 (General: merged input + keys + startup, NO Ctrl+Space switch, NO debug sandbox)
+	if !tt.HasText("Lite IME 设置") || !tt.HasText("拼音与输入") || !tt.HasText("按键与习惯") || !tt.HasText("系统启动") {
+		t.Fatalf("general tab missing expected sections, got: %v", tt.Texts())
+	}
+	if tt.HasText("Ctrl + Space 切换中英文") || tt.HasText("快速试打与诊断") {
+		t.Fatalf("removed debug/invalid controls still rendered")
+	}
+	tt.Click("小鹤双拼")
+	if gotScheme != shuangpin.SchemeXiaohe {
+		t.Fatalf("expected scheme xiaohe, got %q", gotScheme)
+	}
+
+	// Tab 1 (Appearance: live preview reflects layout & page size + theme + language)
+	tt.Click("外观")
+	if !tt.HasText("候选窗预览") || !tt.HasText("外观模式") || !tt.HasText("语言") {
+		t.Fatalf("appearance tab missing expected sections, got: %v", tt.Texts())
+	}
+	tt.Click("竖排")
+	if !gotLayout {
+		t.Fatalf("expected vertical layout after clicking 竖排")
+	}
+	tt.Click("7")
+	if gotPageSize != 7 {
+		t.Fatalf("expected page size 7, got %d", gotPageSize)
+	}
+	if !tt.HasText("尼浩") {
+		t.Fatalf("live preview did not expand to 7 items")
+	}
+
+	// Tab 2 (Dict & About + Software Updates + Clear UserDict Confirmation Modal)
+	tt.Click("词库与关于")
+	if !tt.HasText("本地词库") || !tt.HasText("12 条") || !tt.HasText("软件更新") || !tt.HasText("隐私与关于") {
+		t.Fatalf("dict tab missing expected content, got: %v", tt.Texts())
+	}
+	if tt.HasText("弹出候选窗测试") {
+		t.Fatalf("developer debug panel must not appear in Settings")
+	}
+	tt.Click("清空词库")
+	if !tt.HasText("确认清空用户词库？") {
+		t.Fatalf("confirm clear modal did not open")
+	}
+	tt.Click("确认清空")
+	if !cleared {
+		t.Fatalf("OnClearUserDict callback did not fire after confirmation")
+	}
+
+	// Switch language live to English via languageui.Row
+	tt.Click("外观")
+	tt.Click("English")
+	if gotLang != i18n.English {
+		t.Fatalf("expected language callback %q, got %q", i18n.English, gotLang)
+	}
+	if !tt.HasText("Lite IME Settings") || !tt.HasText("Candidate Preview") {
+		t.Fatalf("expected English UI after switching language, got: %v", tt.Texts())
+	}
+
+	// Missing-model alert banner (in English)
+	chooseClicked := false
+	st.OnChooseModel = func() { chooseClicked = true }
+	st.ModelLoaded.Set(false)
+	st.ModelError.Set("model missing")
+	tt.Frame()
+	if !tt.HasText("Language model (.lm) not loaded") {
+		t.Fatalf("missing-model alert did not render, got: %v", tt.Texts())
+	}
+	tt.Click("Choose model file (.lm)")
+	if !chooseClicked {
+		t.Fatalf("expected choose-model button click handler to fire")
+	}
+
+	if u := tt.Untracked(); len(u) != 0 {
+		t.Errorf("untracked signal reads = %v, want empty", u)
+	}
+	if w := tt.OwnedWrites(); len(w) != 0 {
+		t.Errorf("forbidden owned writes = %v, want empty", w)
+	}
+	if se := tt.StaticEffects(); len(se) != 0 {
+		t.Errorf("static effects = %v, want empty", se)
+	}
+}
+
+func TestTrayPanelHeadless(t *testing.T) {
+	ui.TakeTurn(t)
+	i18n.SetLanguage(i18n.Chinese)
+	st := NewState()
+	toggledMode := false
+	st.OnToggleMode = func() { toggledMode = true }
+
+	tt := ui.NewTester(trayui.View(st.TrayPanel, trayui.Options{
+		Tokens: st.Tokens,
+		Font:   st.UIFontStack(),
+	}), 280, 260)
+	tt.Frame()
+
+	if !tt.HasText("切换到英文模式") || !tt.HasText("偏好设置") {
+		t.Fatalf("tray panel missing expected items, got: %v", tt.Texts())
+	}
+	tt.Click("切换到英文模式")
+	if !toggledMode {
+		t.Fatalf("tray mode toggle did not fire")
+	}
+}
