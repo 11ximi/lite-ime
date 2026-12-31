@@ -1,6 +1,6 @@
-data/raw/
+data/raw/*
+!data/raw/lccc_test.jsonl.gz
 data/bench/
-data/benchmarks/
 data/*.lm
 bin/
 dist/

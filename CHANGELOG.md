@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.2] - 2027-01-01
+
+### Fixed
+- Track the small public L3 hold-out evaluation fixtures and `lccc_test.jsonl.gz` needed by `make gate`, so a clean GitHub Actions checkout runs the same accuracy gate as local. Training corpora, raw datasets and `.lm` models remain untracked.
+
 ## [0.3.1] - 2027-01-01
 
 ### Fixed

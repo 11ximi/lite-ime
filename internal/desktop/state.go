@@ -9,7 +9,7 @@ import (
 	"github.com/11ximi/lite-ime/internal/shuangpin"
 )
 
-const AppVersion = "0.3.1"
+const AppVersion = "0.3.2"
 
 // CandidateItem is one rendered slot inside the fallback candidate popup.
 type CandidateItem struct {
