@@ -502,10 +502,13 @@ func main() {
 		}
 	}
 	voiceCtrl.OnText = func(text string) {
+		hwnd, app := mgr.ActiveHost()
 		if !mgr.CommitExternal(text) {
+			log.Printf("lite-ime: voice commit: no active host (hwnd=%#x app=%q)", hwnd, app)
 			showToast(i18n.T("No focused text field to type into."), true)
 			return
 		}
+		log.Printf("lite-ime: voice commit queued hwnd=%#x app=%q text=%q", hwnd, app, text)
 		showToast(i18n.Tf("Typed: %s", text), false)
 	}
 	voiceCtrl.OnAudio = func(samples []float32, sampleRate int) {

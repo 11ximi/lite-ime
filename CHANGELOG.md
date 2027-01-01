@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.10] - 2027-01-02
+
+### Fixed
+- Voice/mouse commits now reach hosts without `ITfInsertAtSelection` (e.g. console hosts like OpenConsole/Tern): the TSF shim falls back to writing the commit text over the current selection range and logs why a commit was dropped.
+- Daemon logs the target host (`hwnd`/app) of each voice commit.
+
 ## [0.3.9] - 2027-01-01
 
 ### Added

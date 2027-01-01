@@ -1093,6 +1093,7 @@ void LiteImeTextService::DoApplyResponse(TfEditCookie ec, ITfContext* pic,
             EndCompositionSafe(ec, pic, false);
         } else {
             ITfInsertAtSelection* ias = nullptr;
+            bool inserted = false;
             if (SUCCEEDED(pic->QueryInterface(IID_ITfInsertAtSelection, reinterpret_cast<void**>(&ias))) && ias) {
                 ITfRange* range = nullptr;
                 if (SUCCEEDED(ias->InsertTextAtSelection(ec, 0, commitText.c_str(),
@@ -1103,8 +1104,30 @@ void LiteImeTextService::DoApplyResponse(TfEditCookie ec, ITfContext* pic,
                     sel.style.ase = TF_AE_NONE;
                     pic->SetSelection(ec, 1, &sel);
                     range->Release();
+                    inserted = true;
                 }
                 ias->Release();
+            }
+            if (!inserted) {
+                // Hosts without ITfInsertAtSelection (e.g. console hosts like OpenConsole/Tern):
+                // write the commit text over the current selection range instead.
+                TF_SELECTION sel{};
+                ULONG fetched = 0;
+                if (SUCCEEDED(pic->GetSelection(ec, TF_DEFAULT_SELECTION, 1, &sel, &fetched)) && fetched > 0 && sel.range) {
+                    HRESULT hrSet = sel.range->SetText(ec, 0, commitText.c_str(), static_cast<LONG>(commitText.size()));
+                    if (SUCCEEDED(hrSet)) {
+                        sel.range->Collapse(ec, TF_ANCHOR_END);
+                        sel.style.ase = TF_AE_NONE;
+                        pic->SetSelection(ec, 1, &sel);
+                        inserted = true;
+                    } else {
+                        TsfLogf("commit fallback SetText failed hr=0x%08lX", static_cast<unsigned long>(hrSet));
+                    }
+                    sel.range->Release();
+                }
+            }
+            if (!inserted) {
+                TsfLogf("commit insert failed: no ITfInsertAtSelection and no selection range");
             }
         }
     }
@@ -1375,10 +1398,19 @@ void LiteImeTextService::HandleInProcPopupAction(int action) {
 }
 
 void LiteImeTextService::HandleAsyncCommitNotify() {
-    if (!focusContext_ || IsKeyboardDisabled(focusContext_)) return;
+    if (!focusContext_ || IsKeyboardDisabled(focusContext_)) {
+        TsfLogf("commit notify ignored: focus=%d disabled=%d", focusContext_ ? 1 : 0,
+                focusContext_ ? (IsKeyboardDisabled(focusContext_) ? 1 : 0) : 0);
+        return;
+    }
     IpcResponse resp;
     // Poll returns the pending commit and the composition in one locked snapshot.
-    if (!ipc_.PollCommit(resp)) return;
+    if (!ipc_.PollCommit(resp)) {
+        TsfLogf("commit notify: poll_commit failed");
+        return;
+    }
+    TsfLogf("commit notify: poll commit_len=%u preedit_len=%u", static_cast<unsigned>(resp.commit.size()),
+            static_cast<unsigned>(resp.preedit.size()));
     if (!resp.mode.empty()) cachedMode_ = resp.mode;
     SyncModeCompartments(cachedMode_);
     if (!resp.commit.empty() || !resp.preedit.empty() || composition_ != nullptr) {

@@ -293,6 +293,13 @@ func (m *Manager) SelectCandidate(slot int) (string, bool) {
 	return commit, routed
 }
 
+// ActiveHost reports the TSF host window and app name currently tracked for commits.
+func (m *Manager) ActiveHost() (hwnd uint64, app string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.activeHwnd, m.activeApp
+}
+
 // CommitExternal queues text produced outside the pinyin pipeline (e.g. a voice
 // transcript) for the active TSF host and wakes it to pull the commit. It drops
 // any in-progress composition and decodes context first, like a mouse selection.
