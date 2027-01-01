@@ -476,12 +476,12 @@ func main() {
 	}
 
 	// ---- Voice input: optional offline ASR (model downloaded on demand from Settings) ----
-	voiceModelPath := voice.ModelPath(dataDir)
-	voiceCtrl := voice.NewController(voiceModelPath, lmModelPath)
-	voiceReady := voice.ModelReady(voiceModelPath)
+	voiceDir := voice.VoiceDir(dataDir)
+	voiceCtrl := voice.NewController(voiceDir)
+	voiceReady := voice.ModelReady(voiceDir)
 	st.VoiceReady.Set(voiceReady)
 	if voiceReady {
-		st.VoiceStatus.Set(i18n.Tf("Voice model ready (%s)", fmtBytes(voice.ModelSizeBytes)))
+		st.VoiceStatus.Set(i18n.Tf("Voice model ready (%s)", fmtBytes(voice.PackageSizeBytes)))
 	}
 	st.VoiceEnabled.Set(voiceReady && cfg.VoiceEnabled)
 	voiceHotkey, hkErr := voice.ParseHotkey(cfg.VoiceHotkey)
@@ -597,7 +597,7 @@ func main() {
 	}
 
 	st.OnVoiceToggle = func(enabled bool) error {
-		if enabled && !voice.ModelReady(voiceModelPath) {
+		if enabled && !voice.ModelReady(voiceDir) {
 			return errors.New(i18n.T("Download the voice model before turning on voice input."))
 		}
 		if enabled {
@@ -620,9 +620,9 @@ func main() {
 			})
 		}
 		go func() {
-			dlCtx, dlCancel := context.WithTimeout(ctx, 10*time.Minute)
+			dlCtx, dlCancel := context.WithTimeout(ctx, 20*time.Minute)
 			defer dlCancel()
-			err := voice.DownloadModel(dlCtx, voice.ModelURL, voiceModelPath, func(done, total int64) {
+			err := voice.DownloadModel(dlCtx, voice.PackageURL, voiceDir, func(done, total int64) {
 				if settingsWin != nil {
 					settingsWin.Update(func() {
 						st.VoiceStatus.Set(i18n.Tf("Downloading %s / %s…", fmtBytes(done), fmtBytes(total)))
@@ -637,7 +637,7 @@ func main() {
 					st.VoiceDownloading.Set(false)
 					st.VoiceReady.Set(err == nil)
 					if err == nil {
-						st.VoiceStatus.Set(i18n.Tf("Voice model ready (%s)", fmtBytes(voice.ModelSizeBytes)))
+						st.VoiceStatus.Set(i18n.Tf("Voice model ready (%s)", fmtBytes(voice.PackageSizeBytes)))
 					}
 				})
 			}

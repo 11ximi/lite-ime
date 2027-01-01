@@ -1,8 +1,11 @@
 package voice
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
@@ -14,29 +17,52 @@ import (
 
 func TestModelReady(t *testing.T) {
 	dir := t.TempDir()
-	p := filepath.Join(dir, ModelFileName)
-	if ModelReady(p) {
-		t.Fatal("missing file must not be ready")
+	if ModelReady(dir) {
+		t.Fatal("empty dir must not be ready")
 	}
 	if ModelReady("") {
 		t.Fatal("empty path must not be ready")
 	}
-	f, err := os.Create(p)
-	if err != nil {
+	for _, name := range requiredFiles {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !ModelReady(dir) {
+		t.Fatal("dir with all required files must be ready")
+	}
+	if err := os.Remove(filepath.Join(dir, engineModel)); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.Truncate(ModelSizeBytes - 1); err != nil {
+	if ModelReady(dir) {
+		t.Fatal("dir missing the model must not be ready")
+	}
+}
+
+func TestWriteWAV16AndResample(t *testing.T) {
+	var buf bytes.Buffer
+	if err := writeWAV16(&buf, []float32{0.5, -0.5}, 16000); err != nil {
 		t.Fatal(err)
 	}
-	f.Close()
-	if ModelReady(p) {
-		t.Fatal("truncated file must not be ready")
+	b := buf.Bytes()
+	if len(b) != 44+4 {
+		t.Fatalf("wav size = %d, want 48", len(b))
 	}
-	if err := os.Truncate(p, ModelSizeBytes); err != nil {
-		t.Fatal(err)
+	if string(b[:4]) != "RIFF" || string(b[8:12]) != "WAVE" {
+		t.Fatalf("bad wav header %q", b[:12])
 	}
-	if !ModelReady(p) {
-		t.Fatal("full-size file must be ready")
+	if got := int(binary.LittleEndian.Uint32(b[24:28])); got != 16000 {
+		t.Fatalf("sample rate = %d", got)
+	}
+	if got := int16(binary.LittleEndian.Uint16(b[44:46])); got != 16383 {
+		t.Fatalf("first sample = %d", got)
+	}
+	// 8 kHz -> 16 kHz doubles the sample count.
+	if got := len(resampleLinear([]float32{0, 1, 0, -1}, 8000, 16000)); got < 8 {
+		t.Fatalf("resampled length = %d, want >= 8", got)
+	}
+	if got := resampleLinear([]float32{1, 2}, 16000, 16000); len(got) != 2 {
+		t.Fatalf("same-rate resample changed length: %d", len(got))
 	}
 }
 
@@ -95,7 +121,7 @@ type fakeCapture struct{ samples []float32 }
 func (f *fakeCapture) Stop() ([]float32, int) { return f.samples, 16000 }
 
 func TestControllerToggleRecordsThenEmitsText(t *testing.T) {
-	c := NewController("", "")
+	c := NewController("")
 	c.openCapture = func() (capture, error) {
 		return &fakeCapture{samples: []float32{0.1, -0.2, 0.3}}, nil
 	}
@@ -139,7 +165,7 @@ func TestControllerToggleRecordsThenEmitsText(t *testing.T) {
 }
 
 func TestControllerReportsEmptyCapture(t *testing.T) {
-	c := NewController("", "")
+	c := NewController("")
 	c.openCapture = func() (capture, error) { return &fakeCapture{}, nil }
 	errCh := make(chan error, 1)
 	c.OnError = func(err error) { errCh <- err }
@@ -157,5 +183,47 @@ func TestControllerReportsEmptyCapture(t *testing.T) {
 	}
 	if c.State() != StateIdle {
 		t.Fatalf("state = %v, want idle", c.State())
+	}
+}
+
+func TestUnzipInto(t *testing.T) {
+	dir := t.TempDir()
+	zipPath := filepath.Join(dir, "pkg.zip")
+	f, err := os.Create(zipPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zw := zip.NewWriter(f)
+	for _, name := range []string{"sherpa-onnx-offline.exe", "sub/tokens.txt"} {
+		w, err := zw.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write([]byte("payload-" + name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(dir, "out")
+	if err := unzipInto(zipPath, out); err != nil {
+		t.Fatalf("unzipInto: %v", err)
+	}
+	// Nested entries land flat under out; content is preserved.
+	for name, want := range map[string]string{
+		"sherpa-onnx-offline.exe": "payload-sherpa-onnx-offline.exe",
+		"tokens.txt":              "payload-sub/tokens.txt",
+	} {
+		got, err := os.ReadFile(filepath.Join(out, name))
+		if err != nil {
+			t.Fatalf("missing %s: %v", name, err)
+		}
+		if string(got) != want {
+			t.Fatalf("%s = %q, want %q", name, got, want)
+		}
 	}
 }

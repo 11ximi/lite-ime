@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.5] - 2027-01-01
+
+### Changed
+- Voice input now uses the open-source **sherpa-onnx** (v2.0.4) offline helper with the **Paraformer-zh INT8** model (Apache-2.0) instead of the in-house lite-asr model. On a 300-utterance AISHELL-1 dev subset CER drops from 5.58% to 1.79%, and at 1.35x speaking speed from 11.98% to 2.27%. The Settings download is now a ~222 MB component archive (runtime + model) extracted to `%APPDATA%\Lite IME\voice-paraformer\`; the bundled onnxruntime is renamed (`onnxrt128.dll`) and the helper's import patched so Windows' old System32 `onnxruntime.dll` (Windows ML, IR ≤ 10) cannot shadow it.
+- Removed the in-house pure-Go ASR port (`internal/asrlib`); the hotkey, tray, TSF commit and download UX are unchanged.
+
 ## [0.3.4] - 2027-01-01
 
 ### Added
