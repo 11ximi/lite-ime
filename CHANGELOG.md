@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.13] - 2027-01-02
+
+### Fixed
+- Voice toast window no longer paints an opaque dark rectangle with a border: the native UI root is now transparent (like the candidate popup), so only the pill is visible.
+
 ## [0.3.12] - 2027-01-02
 
 ### Changed

@@ -11,6 +11,12 @@ import (
 // bottom-center of the screen while dictating (listening / recognizing /
 // done / error).
 func VoiceToastView(st *State) {
+	c := ui.Current()
+	c.Root().Style(
+		s.Background(s.Transparent),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+	)
 	ui.Dynamic(func() {
 		voiceToastBody(st)
 	})
@@ -39,23 +45,19 @@ func voiceToastBody(st *State) {
 		border = tokens.Mix(d.Panel, d.Danger, 0.4)
 	}
 
-	ui.Box().Style(
-		s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center),
+	ui.Row().Style(
+		s.Gap(8), s.Padding(9, 16), s.Align(s.Center),
+		s.Radius(tokens.PillRadius), s.Background(d.Panel),
+		s.BorderWidth(1), s.BorderColor(border),
+		s.Shadow(s.BoxShadow{X: 0, Y: 6, Blur: 20, Spread: -4, Color: s.RGBA(0, 0, 0, 0.28)}),
+		s.MaxWidth(tokens.Scaled(360)),
 	).Children(func() {
-		ui.Row().Style(
-			s.Gap(8), s.Padding(9, 16), s.Align(s.Center),
-			s.Radius(tokens.PillRadius), s.Background(d.Panel),
-			s.BorderWidth(1), s.BorderColor(border),
-			s.Shadow(s.BoxShadow{X: 0, Y: 6, Blur: 20, Spread: -4, Color: s.RGBA(0, 0, 0, 0.28)}),
-			s.MaxWidth(tokens.Scaled(360)),
-		).Children(func() {
-			if svg := icons.Get(iconName); svg != nil {
-				ui.Icon(svg).Style(s.FontSize(tokens.IconSm), s.TextColor(fg), s.NoShrink(true))
-			}
-			ui.Text(text).Style(
-				s.FontSize(tokens.Scaled(tokens.BodySize)), s.FontWeight(500),
-				s.TextColor(d.Text), s.SingleLine(true),
-			)
-		})
+		if svg := icons.Get(iconName); svg != nil {
+			ui.Icon(svg).Style(s.FontSize(tokens.IconSm), s.TextColor(fg), s.NoShrink(true))
+		}
+		ui.Text(text).Style(
+			s.FontSize(tokens.Scaled(tokens.BodySize)), s.FontWeight(500),
+			s.TextColor(d.Text), s.SingleLine(true),
+		)
 	})
 }
