@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.3] - 2027-01-01
+
+### Changed
+- Simplified the tray flyout menu: removed the English-mode and English-punctuation toggle rows, keeping Preferences and Quit until more tray actions are needed.
+
 ## [0.3.2] - 2027-01-01
 
 ### Fixed

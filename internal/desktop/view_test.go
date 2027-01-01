@@ -174,8 +174,10 @@ func TestTrayPanelHeadless(t *testing.T) {
 	ui.TakeTurn(t)
 	i18n.SetLanguage(i18n.Chinese)
 	st := NewState()
-	toggledMode := false
-	st.OnToggleMode = func() { toggledMode = true }
+	openedSettings := false
+	quit := false
+	st.OnOpenSettings = func() { openedSettings = true }
+	st.OnQuit = func() { quit = true }
 
 	tt := ui.NewTester(trayui.View(st.TrayPanel, trayui.Options{
 		Tokens: st.Tokens,
@@ -183,11 +185,18 @@ func TestTrayPanelHeadless(t *testing.T) {
 	}), 280, 260)
 	tt.Frame()
 
-	if !tt.HasText("切换到英文模式") || !tt.HasText("偏好设置") {
+	if !tt.HasText("偏好设置") || !tt.HasText("退出") {
 		t.Fatalf("tray panel missing expected items, got: %v", tt.Texts())
 	}
-	tt.Click("切换到英文模式")
-	if !toggledMode {
-		t.Fatalf("tray mode toggle did not fire")
+	if tt.HasText("切换到英文模式") || tt.HasText("切换到英文标点") {
+		t.Fatalf("tray panel should not show mode/punctuation rows, got: %v", tt.Texts())
+	}
+	tt.Click("偏好设置")
+	if !openedSettings {
+		t.Fatalf("tray open-settings did not fire")
+	}
+	tt.Click("退出")
+	if !quit {
+		t.Fatalf("tray quit did not fire")
 	}
 }

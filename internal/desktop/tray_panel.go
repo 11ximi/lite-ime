@@ -22,40 +22,6 @@ func (st *State) TrayStatusText() string {
 
 // TrayPanel builds the shared Lite-family Arc glass tray flyout snapshot for Lite IME.
 func (st *State) TrayPanel() trayui.Panel {
-	isEn := st.Mode.Peek() == "en"
-	enPunct := st.EnglishPunct.Peek()
-
-	modeLabel := i18n.T("Switch to English")
-	if isEn {
-		modeLabel = i18n.T("Switch to Chinese")
-	}
-	punctLabel := i18n.T("Use English punctuation")
-	if enPunct {
-		punctLabel = i18n.T("Use Chinese punctuation")
-	}
-
-	modeRow := trayui.Row{
-		Key:   "tray-toggle-mode",
-		Icon:  "globe",
-		Label: modeLabel,
-		Hint:  "Shift",
-		OnClick: func() {
-			if st.OnToggleMode != nil {
-				st.OnToggleMode()
-			}
-		},
-	}
-	punctRow := trayui.Row{
-		Key:   "tray-toggle-punct",
-		Icon:  "code",
-		Label: punctLabel,
-		Hint:  "Ctrl+.",
-		OnClick: func() {
-			if st.OnTogglePunct != nil {
-				st.OnTogglePunct()
-			}
-		},
-	}
 	settingsRow := trayui.Row{
 		Key:   "tray-open-settings",
 		Icon:  "settings",
@@ -79,7 +45,6 @@ func (st *State) TrayPanel() trayui.Panel {
 
 	return trayui.Panel{
 		Sections: []trayui.Section{
-			{Rows: []trayui.Row{modeRow, punctRow}},
 			{Rows: []trayui.Row{settingsRow}},
 			{Rows: []trayui.Row{quitRow}},
 		},
