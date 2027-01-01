@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.12] - 2027-01-02
+
+### Changed
+- Voice input status is now a floating bottom-center pill (frameless, never steals focus, always on top, visible over any app) instead of a banner inside the Settings window: 「聆听中…」→「识别中…」→「完成」(auto-hides after 1.4 s), with short auto-hiding error messages (没录到声音 / 录音太短 / 没识别出文字 / 没有输入框 / 语音输入未开启).
+
 ## [0.3.11] - 2027-01-02
 
 ### Added

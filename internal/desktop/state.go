@@ -9,7 +9,7 @@ import (
 	"github.com/11ximi/lite-ime/internal/shuangpin"
 )
 
-const AppVersion = "0.3.11"
+const AppVersion = "0.3.12"
 
 // CandidateItem is one rendered slot inside the fallback candidate popup.
 type CandidateItem struct {
@@ -60,6 +60,9 @@ type State struct {
 	VoiceRecording       *ui.Signal[bool]
 	VoiceHotkey          *ui.Signal[string]
 	VoiceHotkeyCapturing *ui.Signal[bool]
+	// Floating voice status pill (bottom-center window)
+	VoiceToastText *ui.Signal[string]
+	VoiceToastKind *ui.Signal[string] // "listening" | "busy" | "done" | "error"
 
 	// Revision counter to sync lite-ui widgets (ThemeModeRow, languageui.Row, startupui.Rows) without rebuilding view
 	SettingsRev *ui.Signal[uint64]
@@ -146,6 +149,8 @@ func NewState() *State {
 		VoiceRecording:       ui.NewSignal(false),
 		VoiceHotkey:          ui.NewSignal("RCtrl"),
 		VoiceHotkeyCapturing: ui.NewSignal(false),
+		VoiceToastText:       ui.NewSignal(""),
+		VoiceToastKind:       ui.NewSignal(""),
 		SettingsRev:          ui.NewSignal(uint64(0)),
 		ModelLoaded:          ui.NewSignal(true),
 		ModelError:           ui.NewSignal(""),

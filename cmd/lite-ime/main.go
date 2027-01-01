@@ -423,22 +423,23 @@ func main() {
 	defer cancel()
 
 	var (
-		nativePopup *desktop.NativeCandidatePopup
-		candWin     *mygo.Window
-		settingsWin *mygo.Window
-		tray        *mygo.Tray
-		trayPanel   *trayui.Controller
-		idleTrimmer *kitplatform.IdleTrimmer
-		toastMu     sync.Mutex
-		toastTimer  *time.Timer
-		badgeMu     sync.Mutex
-		badgeTimer  *time.Timer
-		cfgMu       sync.RWMutex
-		isVertical  = cfg.Vertical
-		fontIdx     = desktop.IndexFromFontSize(cfg.FontSize)
-		curTheme    = cfg.Theme
-		alive       atomic.Bool
-		quitting    atomic.Bool
+		nativePopup   *desktop.NativeCandidatePopup
+		candWin       *mygo.Window
+		voiceToastWin *mygo.Window
+		settingsWin   *mygo.Window
+		tray          *mygo.Tray
+		trayPanel     *trayui.Controller
+		idleTrimmer   *kitplatform.IdleTrimmer
+		toastMu       sync.Mutex
+		toastTimer    *time.Timer
+		badgeMu       sync.Mutex
+		badgeTimer    *time.Timer
+		cfgMu         sync.RWMutex
+		isVertical    = cfg.Vertical
+		fontIdx       = desktop.IndexFromFontSize(cfg.FontSize)
+		curTheme      = cfg.Theme
+		alive         atomic.Bool
+		quitting      atomic.Bool
 
 		// Non-Windows fallback MyGo popup state
 		winVis           bool
@@ -490,26 +491,78 @@ func main() {
 	}
 	st.VoiceHotkey.Set(voiceHotkey.Format())
 
+	// Floating voice status pill: bottom-center of the primary display, never
+	// steals focus, auto-hides after ttl (0 = stays until the next state).
+	placeVoiceToast := func() {
+		if voiceToastWin == nil {
+			return
+		}
+		wa := mygo.Screen.PrimaryDisplay().WorkArea
+		if wa.Width <= 0 || wa.Height <= 0 {
+			return
+		}
+		const tw, th = 420, 64
+		x := wa.X + (wa.Width-tw)/2
+		y := wa.Y + wa.Height - th - 96
+		voiceToastWin.SetBounds(mygo.Rectangle{X: x, Y: y, Width: tw, Height: th})
+	}
+
+	var voiceToastMu sync.Mutex
+	var voiceToastTimer *time.Timer
+	showVoiceToast := func(kind, text string, ttl time.Duration) {
+		voiceToastMu.Lock()
+		if voiceToastTimer != nil {
+			voiceToastTimer.Stop()
+			voiceToastTimer = nil
+		}
+		voiceToastMu.Unlock()
+		if !alive.Load() || voiceToastWin == nil {
+			return
+		}
+		placeVoiceToast()
+		voiceToastWin.Update(func() {
+			st.VoiceToastKind.Set(kind)
+			st.VoiceToastText.Set(text)
+		})
+		voiceToastWin.ShowInactive()
+		if ttl > 0 {
+			voiceToastMu.Lock()
+			voiceToastTimer = time.AfterFunc(ttl, func() {
+				voiceToastMu.Lock()
+				voiceToastTimer = nil
+				voiceToastMu.Unlock()
+				if !alive.Load() || voiceToastWin == nil {
+					return
+				}
+				voiceToastWin.Update(func() {
+					st.VoiceToastText.Set("")
+					st.VoiceToastKind.Set("")
+				})
+				voiceToastWin.Hide()
+			})
+			voiceToastMu.Unlock()
+		}
+	}
 	voiceCtrl.OnState = func(s voice.State) {
 		if settingsWin != nil {
 			settingsWin.Update(func() { st.VoiceRecording.Set(s == voice.StateRecording) })
 		}
 		switch s {
 		case voice.StateRecording:
-			showToast(i18n.Tf("Listening… press %s again, or use the tray, to stop.", desktop.VoiceHotkeyLabel(st.VoiceHotkey.Peek())), false)
+			showVoiceToast("listening", i18n.T("Listening…"), 0)
 		case voice.StateTranscribing:
-			showToast(i18n.T("Recognizing…"), false)
+			showVoiceToast("busy", i18n.T("Recognizing…"), 0)
 		}
 	}
 	voiceCtrl.OnText = func(text string) {
 		hwnd, app := mgr.ActiveHost()
 		if !mgr.CommitExternal(text) {
 			log.Printf("lite-ime: voice commit: no active host (hwnd=%#x app=%q)", hwnd, app)
-			showToast(i18n.T("No focused text field to type into."), true)
+			showVoiceToast("error", i18n.T("No text field focused"), 3000*time.Millisecond)
 			return
 		}
 		log.Printf("lite-ime: voice commit queued hwnd=%#x app=%q text=%q", hwnd, app, text)
-		showToast(i18n.Tf("Typed: %s", text), false)
+		showVoiceToast("done", i18n.T("Done"), 1400*time.Millisecond)
 	}
 	voiceCtrl.OnAudio = func(samples []float32, sampleRate int) {
 		rms := voice.RMS(samples)
@@ -524,19 +577,19 @@ func main() {
 	voiceCtrl.OnError = func(err error) {
 		switch {
 		case errors.Is(err, voice.ErrNoSound):
-			showToast(i18n.T("No sound was captured. Check that the microphone is not muted."), true)
+			showVoiceToast("error", i18n.T("No sound — check the microphone"), 3200*time.Millisecond)
 		case errors.Is(err, voice.ErrTooShort):
-			showToast(i18n.T("Recording was too short."), true)
+			showVoiceToast("error", i18n.T("Recording too short"), 3200*time.Millisecond)
 		case errors.Is(err, voice.ErrEmptyText):
-			showToast(i18n.T("Nothing was recognized. Please try again."), true)
+			showVoiceToast("error", i18n.T("Nothing recognized"), 3200*time.Millisecond)
 		default:
-			showToast(i18n.Tf("Voice input failed: %s", err.Error()), true)
+			showVoiceToast("error", i18n.Tf("Voice input failed: %s", err.Error()), 4200*time.Millisecond)
 		}
 	}
 
 	toggleVoice := func() {
 		if !st.VoiceEnabled.Peek() {
-			showToast(i18n.T("Voice input is off. Turn it on in Settings → Voice Input."), false)
+			showVoiceToast("error", i18n.T("Voice input is off"), 2400*time.Millisecond)
 			return
 		}
 		voiceCtrl.Toggle()
@@ -1211,6 +1264,25 @@ func main() {
 			Content:         ui.View(func() { desktop.SettingsView(st) }),
 		})
 		_ = settingsWin.SetIcon(desktop.AppIconPNG())
+
+		// 2b. Floating voice status pill (bottom-center, frameless, never focused)
+		voiceToastWin = mygo.NewWindow(mygo.WindowOptions{
+			Title:         "Lite IME Voice",
+			Panel:         true,
+			Width:         420,
+			Height:        64,
+			Hidden:        true,
+			Frameless:     true,
+			Transparent:   allowTrans,
+			DisableShadow: true,
+			DisableResize: true,
+			DisableFocus:  true,
+			AlwaysOnTop:   true,
+			SkipTaskbar:   true,
+			Content:       ui.View(func() { desktop.VoiceToastView(st) }),
+		})
+		voiceToastWin.SetActiveAppearance(true)
+
 		settingsWin.OnClose(func(e *mygo.CloseEvent) {
 			if !e.Quitting && !quitting.Load() {
 				e.PreventDefault()
