@@ -1,9 +1,14 @@
 # Changelog
 
+## [0.3.6] - 2027-01-01
+
+### Changed
+- Voice input now downloads the **Zipformer-CTC small zh INT8** model (component archive 56.5 MB, `asr-model-v3`) instead of the 222 MB Paraformer-zh package. Same 300-utterance AISHELL-1 dev subset: CER 2.27% / 2.52% / 2.95% at 1x / 1.2x / 1.35x speed (Paraformer-zh was 1.79 / 2.16 / 2.27, the in-house lite-asr was 5.58 / 6.74 / 11.98).
+
 ## [0.3.5] - 2027-01-01
 
 ### Changed
-- Voice input now uses the open-source **sherpa-onnx** (v2.0.4) offline helper with the **Paraformer-zh INT8** model (Apache-2.0) instead of the in-house lite-asr model. On a 300-utterance AISHELL-1 dev subset CER drops from 5.58% to 1.79%, and at 1.35x speaking speed from 11.98% to 2.27%. The Settings download is now a ~222 MB component archive (runtime + model) extracted to `%APPDATA%\Lite IME\voice-paraformer\`; the bundled onnxruntime is renamed (`onnxrt128.dll`) and the helper's import patched so Windows' old System32 `onnxruntime.dll` (Windows ML, IR ≤ 10) cannot shadow it.
+- Voice input now uses the open-source **sherpa-onnx** (v2.0.4) offline helper with the **Paraformer-zh INT8** model (Apache-2.0) instead of the in-house lite-asr model. On a 300-utterance AISHELL-1 dev subset CER drops from 5.58% to 1.79%, and at 1.35x speaking speed from 11.98% to 2.27%. The Settings download is now a ~222 MB component archive (runtime + model) extracted to `%APPDATA%\Lite IME\voice-zipformer-ctc-small\`; the bundled onnxruntime is renamed (`onnxrt128.dll`) and the helper's import patched so Windows' old System32 `onnxruntime.dll` (Windows ML, IR ≤ 10) cannot shadow it.
 - Removed the in-house pure-Go ASR port (`internal/asrlib`); the hotkey, tray, TSF commit and download UX are unchanged.
 
 ## [0.3.4] - 2027-01-01

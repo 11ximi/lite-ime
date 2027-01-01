@@ -50,14 +50,14 @@ make gate                  # 精度与资源门禁
 
 ## 语音输入（可选组件）
 
-设置 → 常规 → 语音输入：点击「下载语音模型」下载离线语音组件（约 222 MB，SHA-256 校验后解压到 `%APPDATA%\Lite IME\voice-paraformer\`），下载完成后即可打开「语音输入」开关。
+设置 → 常规 → 语音输入：点击「下载语音模型」下载离线语音组件（约 54 MB，SHA-256 校验后解压到 `%APPDATA%\Lite IME\voice-zipformer-ctc-small\`），下载完成后即可打开「语音输入」开关。
 
 - **触发**：托盘菜单「开始/停止语音输入」或全局热键（**默认右 Ctrl**，按一下开始、再按一下结束并识别；可在设置里点「更改」后按下新的组合自定义，支持 `F1`~`F24`、`Ctrl+Alt+V` 这类组合；开关关闭时不注册热键）
 - **上屏**：识别结果走 TSF 的 `pendingCommit` → `poll_commit` 通路上屏到当前焦点应用（与鼠标选词同一条通路），密码框内自动抑制
-- **引擎**：`sherpa-onnx` v2.0.4 的 `sherpa-onnx-offline` 助手 + **Paraformer-zh INT8** 模型（Apache-2.0，从 `k2-fsa/sherpa-onnx` 发布获取），每次识别通过子进程调用，全程离线
-- **精度**：AISHELL-1 dev 300 条子集 CER 对比（同批测试，含语速压缩）：原始 5.58% → **1.79%**；1.2x 语速 6.74% → **2.16%**；1.35x 语速 11.98% → **2.27%**（旧版自研 lite-asr small/char 对比，无 LM）
-- **组件资产**：`asr-model-v2` Release 的 `lite-ime-voice-paraformer-zh-v1.zip`（SHA-256 `c0ea27f5ecb5bea73fcb8692be6d5b6b0dfef1833d55d38caba00004b372546c`），内含 `sherpa-onnx-offline.exe`、`onnxrt128.dll`（onnxruntime 1.28 改名，避开 Windows 自带旧版 System32\onnxruntime.dll）、`model.int8.onnx`、`tokens.txt`；离线环境可手动解压到 `%APPDATA%\Lite IME\voice-paraformer\`
-- **历史**：0.3.4 曾使用自研 lite-asr small/char 模型（`asr-model-v1` Release，16.9 MB）；0.3.5 起改用 sherpa-onnx Paraformer，精度与快语速鲁棒性显著更好
+- **引擎**：`sherpa-onnx` v2.0.4 的 `sherpa-onnx-offline` 助手 + **Zipformer-CTC small zh INT8** 模型（apache-2.0，从 `k2-fsa/sherpa-onnx` 发布获取），每次识别通过子进程调用，全程离线
+- **精度**：AISHELL-1 dev 300 条子集 CER 对比（去标点）：自研 lite-asr 5.58% / 6.74% / 11.98% → Zipformer-CTC small **2.27% / 2.52% / 2.95%**（原始 / 1.2x / 1.35x 语速）；同为 sherpa-onnx 的 Paraformer-zh INT8 为 1.79% / 2.16% / 2.27% 但组件包 222 MB，默认选用小包
+- **组件资产**：`asr-model-v3` Release 的 `lite-ime-voice-zipformer-ctc-small-zh-v1.zip`（56.5 MB，SHA-256 `c1d63fde4112467a2e63790ae4a2c871ee76802ee9f301a519fe5533b0329c27`），内含 `sherpa-onnx-offline.exe`、`onnxrt128.dll`（onnxruntime 1.28 改名，避开 Windows 自带旧版 System32\onnxruntime.dll）、`model.int8.onnx`、`tokens.txt`；离线环境可手动解压到 `%APPDATA%\Lite IME\voice-zipformer-ctc-small\`
+- **历史**：0.3.4 用自研 lite-asr small/char（`asr-model-v1`，16.9 MB）；0.3.5 改用 sherpa-onnx Paraformer-zh（`asr-model-v2`，222 MB）；0.3.6 起默认改用 Zipformer-CTC small（`asr-model-v3`，56.5 MB）
 
 ## 四层评测与防退化门禁
 

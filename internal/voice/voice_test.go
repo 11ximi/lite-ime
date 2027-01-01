@@ -24,12 +24,28 @@ func TestModelReady(t *testing.T) {
 		t.Fatal("empty path must not be ready")
 	}
 	for _, name := range requiredFiles {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o600); err != nil {
+		f, err := os.Create(filepath.Join(dir, name))
+		if err != nil {
 			t.Fatal(err)
 		}
+		if name == engineModel {
+			if err := f.Truncate(engineModelBytes); err != nil {
+				t.Fatal(err)
+			}
+		} else if _, err := f.WriteString("x"); err != nil {
+			t.Fatal(err)
+		}
+		f.Close()
 	}
 	if !ModelReady(dir) {
 		t.Fatal("dir with all required files must be ready")
+	}
+	// A wrong-sized model (e.g. another flavour) must not be ready.
+	if err := os.Truncate(filepath.Join(dir, engineModel), engineModelBytes-1); err != nil {
+		t.Fatal(err)
+	}
+	if ModelReady(dir) {
+		t.Fatal("dir with a wrong-sized model must not be ready")
 	}
 	if err := os.Remove(filepath.Join(dir, engineModel)); err != nil {
 		t.Fatal(err)

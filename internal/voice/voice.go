@@ -25,20 +25,21 @@ import (
 
 const (
 	// PackageFileName is the voice component archive (sherpa-onnx runtime +
-	// Paraformer-zh INT8 model) hosted on the asr-model-v2 release.
-	PackageFileName = "lite-ime-voice-paraformer-zh-v1.zip"
+	// Zipformer-CTC small zh INT8 model) hosted on the asr-model-v3 release.
+	PackageFileName = "lite-ime-voice-zipformer-ctc-small-zh-v1.zip"
 	// PackageTag is the GitHub release tag hosting the voice package.
-	PackageTag = "asr-model-v2"
+	PackageTag = "asr-model-v3"
 	// PackageURL is the download location used by the Settings window.
 	PackageURL = "https://github.com/11ximi/lite-ime/releases/download/" + PackageTag + "/" + PackageFileName
 	// PackageSHA256 is the expected digest of the voice package archive.
-	PackageSHA256 = "c0ea27f5ecb5bea73fcb8692be6d5b6b0dfef1833d55d38caba00004b372546c"
-	// PackageSizeBytes is the expected archive size (~222 MiB).
-	PackageSizeBytes int64 = 232370263
+	PackageSHA256 = "c1d63fde4112467a2e63790ae4a2c871ee76802ee9f301a519fe5533b0329c27"
+	// PackageSizeBytes is the expected archive size (~54 MiB).
+	PackageSizeBytes int64 = 56509593
 
 	// VoiceDirName is the folder under the app data directory holding the
-	// extracted voice runtime and model.
-	VoiceDirName = "voice-paraformer"
+	// extracted voice runtime and model. The model flavour is part of the
+	// name so an older (Paraformer) component is never mistaken for this one.
+	VoiceDirName = "voice-zipformer-ctc-small"
 
 	engineExe    = "sherpa-onnx-offline.exe"
 	engineModel  = "model.int8.onnx"
@@ -52,6 +53,9 @@ const (
 
 // requiredFiles must exist inside the extracted voice component directory.
 var requiredFiles = []string{engineExe, engineModel, engineTokens, engineORTLib}
+
+// engineModelBytes is the exact size of the Zipformer-CTC small zh INT8 model.
+const engineModelBytes int64 = 62666860
 
 // VoiceDir returns the on-disk voice component directory inside dataDir.
 func VoiceDir(dataDir string) string {
@@ -71,6 +75,9 @@ func ModelReady(dir string) bool {
 		if err != nil || st.IsDir() || st.Size() == 0 {
 			return false
 		}
+	}
+	if st, err := os.Stat(filepath.Join(dir, engineModel)); err != nil || st.Size() != engineModelBytes {
+		return false
 	}
 	return true
 }
@@ -219,7 +226,7 @@ func downloadVerified(ctx context.Context, url, dst, wantSHA256 string, progress
 }
 
 // Engine runs offline recognition through the bundled sherpa-onnx executable
-// (Paraformer-zh INT8 acoustic model).
+// (Zipformer-CTC small zh INT8 acoustic model).
 type Engine struct {
 	dir string
 }
@@ -237,7 +244,7 @@ type sherpaResult struct {
 }
 
 // Transcribe writes the captured PCM as a 16 kHz mono WAV, runs the bundled
-// Paraformer recognizer and returns the transcript.
+// Zipformer-CTC recognizer and returns the transcript.
 func (e *Engine) Transcribe(samples []float32, sampleRate int) (string, error) {
 	if sampleRate != 16000 {
 		samples = resampleLinear(samples, sampleRate, 16000)
@@ -262,7 +269,7 @@ func (e *Engine) Transcribe(samples []float32, sampleRate int) (string, error) {
 		"--print-args=false",
 		"--num-threads=4",
 		"--tokens="+filepath.Join(e.dir, engineTokens),
-		"--paraformer="+filepath.Join(e.dir, engineModel),
+		"--zipformer-ctc-model="+filepath.Join(e.dir, engineModel),
 		wavPath,
 	)
 	hideWindow(cmd)
