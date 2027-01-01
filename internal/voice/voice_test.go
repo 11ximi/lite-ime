@@ -134,15 +134,23 @@ func TestDownloadVerified(t *testing.T) {
 
 type fakeCapture struct{ samples []float32 }
 
+func voicedSamples() []float32 {
+	s := make([]float32, 8000)
+	for i := range s {
+		s[i] = 0.1
+	}
+	return s
+}
+
 func (f *fakeCapture) Stop() ([]float32, int) { return f.samples, 16000 }
 
 func TestControllerToggleRecordsThenEmitsText(t *testing.T) {
 	c := NewController("")
 	c.openCapture = func() (capture, error) {
-		return &fakeCapture{samples: []float32{0.1, -0.2, 0.3}}, nil
+		return &fakeCapture{samples: voicedSamples()}, nil
 	}
 	c.transcribe = func(samples []float32, sr int) (string, error) {
-		if sr != 16000 || len(samples) != 3 {
+		if sr != 16000 || len(samples) != 8000 {
 			t.Errorf("transcribe got %d samples at %d Hz", len(samples), sr)
 		}
 		return " 你好世界 ", nil

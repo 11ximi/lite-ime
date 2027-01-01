@@ -508,8 +508,27 @@ func main() {
 		}
 		showToast(i18n.Tf("Typed: %s", text), false)
 	}
+	voiceCtrl.OnAudio = func(samples []float32, sampleRate int) {
+		rms := voice.RMS(samples)
+		dur := float64(len(samples)) / float64(sampleRate)
+		path := filepath.Join(dataDir, "voice-last.wav")
+		if err := voice.WriteWAV16File(path, samples, sampleRate); err != nil {
+			log.Printf("lite-ime: voice capture %.2fs @ %d Hz rms=%.5f (save failed: %v)", dur, sampleRate, rms, err)
+			return
+		}
+		log.Printf("lite-ime: voice capture %.2fs @ %d Hz rms=%.5f -> %s", dur, sampleRate, rms, path)
+	}
 	voiceCtrl.OnError = func(err error) {
-		showToast(i18n.Tf("Voice input failed: %s", err.Error()), true)
+		switch {
+		case errors.Is(err, voice.ErrNoSound):
+			showToast(i18n.T("No sound was captured. Check that the microphone is not muted."), true)
+		case errors.Is(err, voice.ErrTooShort):
+			showToast(i18n.T("Recording was too short."), true)
+		case errors.Is(err, voice.ErrEmptyText):
+			showToast(i18n.T("Nothing was recognized. Please try again."), true)
+		default:
+			showToast(i18n.Tf("Voice input failed: %s", err.Error()), true)
+		}
 	}
 
 	toggleVoice := func() {

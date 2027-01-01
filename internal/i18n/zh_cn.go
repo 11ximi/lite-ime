@@ -142,8 +142,11 @@ var zhCN = map[string]string{
 	"Typed: %s":                                                 "已输入：%s",
 	"No focused text field to type into.":                       "没有可输入的目标文本框。",
 	"Voice input failed: %s":                                    "语音输入失败：%s",
-	"Start voice input":                                         "开始语音输入",
-	"Stop voice input":                                          "停止语音输入",
+	"No sound was captured. Check that the microphone is not muted.": "没有录到声音，请检查麦克风是否静音。",
+	"Recording was too short.":                                       "录音时间太短。",
+	"Nothing was recognized. Please try again.":                      "没有识别出文字，请再试一次。",
+	"Start voice input":                                              "开始语音输入",
+	"Stop voice input":                                               "停止语音输入",
 
 	// Updater
 	"Downloading %s / %s…":                             "正在下载 %s / %s…",

@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"os/exec"
@@ -295,6 +296,13 @@ func (e *Engine) Transcribe(samples []float32, sampleRate int) (string, error) {
 	return "", errors.New("voice: recognizer returned no text")
 }
 
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
+
 // resampleLinear converts mono float32 PCM between sample rates.
 func resampleLinear(samples []float32, from, to int) []float32 {
 	if from == to || len(samples) == 0 || from <= 0 || to <= 0 {
@@ -349,6 +357,39 @@ func writeWAV16(w io.Writer, samples []float32, sampleRate int) error {
 	return err
 }
 
+// Sentinel errors reported by the controller so the UI can localize them.
+var (
+	ErrNoSound   = errors.New("voice: no sound captured")
+	ErrTooShort  = errors.New("voice: recording too short")
+	ErrEmptyText = errors.New("voice: nothing recognized")
+)
+
+// RMS returns the root-mean-square level of mono PCM samples.
+func RMS(samples []float32) float64 {
+	if len(samples) == 0 {
+		return 0
+	}
+	var sum float64
+	for _, v := range samples {
+		sum += float64(v) * float64(v)
+	}
+	return math.Sqrt(sum / float64(len(samples)))
+}
+
+// WriteWAV16File writes mono 16-bit PCM samples to path (used for the last
+// capture kept for troubleshooting).
+func WriteWAV16File(path string, samples []float32, sampleRate int) error {
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	if err := writeWAV16(f, samples, sampleRate); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
+}
+
 // State describes what the voice input controller is doing.
 type State int
 
@@ -377,6 +418,8 @@ type Controller struct {
 	OnState func(State)
 	OnText  func(text string)
 	OnError func(err error)
+	// OnAudio observes the raw capture (level diagnostics / troubleshooting).
+	OnAudio func(samples []float32, sampleRate int)
 
 	// openCapture and transcribe are test seams; nil means the real device/engine.
 	openCapture func() (capture, error)
@@ -434,7 +477,20 @@ func (c *Controller) finish(cp capture) {
 	samples, sr := cp.Stop()
 	if len(samples) == 0 {
 		c.setState(StateIdle)
-		c.emitError(errors.New("voice: no audio captured"))
+		c.emitError(ErrNoSound)
+		return
+	}
+	if c.OnAudio != nil {
+		c.OnAudio(samples, sr)
+	}
+	if float64(len(samples))/float64(maxInt(sr, 1)) < 0.2 {
+		c.setState(StateIdle)
+		c.emitError(ErrTooShort)
+		return
+	}
+	if RMS(samples) < 0.0005 {
+		c.setState(StateIdle)
+		c.emitError(ErrNoSound)
 		return
 	}
 	var (
@@ -459,7 +515,7 @@ func (c *Controller) finish(cp capture) {
 		return
 	}
 	if text == "" {
-		c.emitError(errors.New("voice: nothing recognized"))
+		c.emitError(ErrEmptyText)
 		return
 	}
 	if c.OnText != nil {

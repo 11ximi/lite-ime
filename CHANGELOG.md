@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.9] - 2027-01-01
+
+### Added
+- Voice capture diagnostics: every capture is logged (duration, rate, RMS) and kept as `voice-last.wav` under the app data folder for troubleshooting.
+
+### Fixed
+- Clear localized messages for silent/too-short/empty voice captures instead of a raw `voice: nothing recognized` error.
+
 ## [0.3.8] - 2027-01-01
 
 ### Fixed
