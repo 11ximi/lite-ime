@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.4] - 2027-01-01
+
+### Added
+- Optional offline voice input (Settings → General → Voice Input): download the 16.9 MB `lite-asr-small-char-v1.lasr` acoustic model once (SHA-256 verified from the `asr-model-v1` release), then toggle recording from the tray menu or the global hotkey. Default hotkey is Right Ctrl (press once to start, press again to stop); it can be customized in Settings by pressing a new key combination (Esc cancels). Transcripts are committed straight into the focused app through the existing TSF `pendingCommit`/`poll_commit` path and are suppressed in password fields. The engine is a pure-Go port of lite-asr (`internal/asrlib`: Fbank, FastConformer-CTC, q8_0 weights, lite-ime 3-gram rescoring) and runs fully offline.
+
 ## [0.3.3] - 2027-01-01
 
 ### Changed

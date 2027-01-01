@@ -293,6 +293,29 @@ func (m *Manager) SelectCandidate(slot int) (string, bool) {
 	return commit, routed
 }
 
+// CommitExternal queues text produced outside the pinyin pipeline (e.g. a voice
+// transcript) for the active TSF host and wakes it to pull the commit. It drops
+// any in-progress composition and decodes context first, like a mouse selection.
+// Returns false when nothing was queued (empty text, no focused host, or a
+// password field where commits are suppressed).
+func (m *Manager) CommitExternal(text string) bool {
+	if text == "" {
+		return false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.clearCompositionLocked()
+	m.clearContextLocked()
+	if m.activeHwnd == 0 || m.passwordMode {
+		m.emitSnapshotLocked("")
+		return false
+	}
+	m.pendingCommit += text
+	m.notifyHostLocked()
+	m.emitSnapshotLocked("")
+	return true
+}
+
 // NextPage / PrevPage are called by mouse scroll or page buttons on the MyGo candidate window.
 func (m *Manager) NextPage() {
 	m.mu.Lock()

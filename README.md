@@ -48,6 +48,16 @@ make gate                  # 精度与资源门禁
 
 模型文件不进入 Git；首次发布前需按 [RELEASING.md](RELEASING.md) 将固定模型上传为 `model-v10` Release 资产，并配置 `MYGO_UPDATER_PRIVATE_KEY` Secret。
 
+## 语音输入（可选组件）
+
+设置 → 常规 → 语音输入：点击「下载语音模型」下载 16.9 MB 离线语音模型（`lite-asr-small-char-v1.lasr`，SHA-256 校验），下载完成后即可打开「语音输入」开关。
+
+- **触发**：托盘菜单「开始/停止语音输入」或全局热键（**默认右 Ctrl**，按一下开始、再按一下结束并识别；可在设置里点「更改」后按下新的组合自定义，支持 `F1`~`F24`、`Ctrl+Alt+V` 这类组合；开关关闭时不注册热键）
+- **上屏**：识别结果走 TSF 的 `pendingCommit` → `poll_commit` 通路上屏到当前焦点应用（与鼠标选词同一条通路），密码框内自动抑制
+- **引擎**：仓库内嵌的纯 Go 推理（`internal/asrlib`，移植自 lite-asr），INT8 权重 + lite-ime 3-gram 重打分，全程离线
+- **精度**：AISHELL-1 dev（14326 条）CER 6.49%（无 LM）/ **5.67%**（+ `lite-ime-v10.lm`）
+- **模型资产**：`asr-model-v1` Release 的 `lite-asr-small-char-v1.lasr`（SHA-256 `ae2ce72373ba55c904f12253e175fe25930c0b245821974641733108618764f0`）；离线环境也可手动放到 `%APPDATA%\Lite IME\lite-asr-small-char-v1.lasr`
+
 ## 四层评测与防退化门禁
 
 为了避免「改好一个词、退化一片词」或在评测集上过拟合，项目采用 **Train / Dev / Hold-out Eval 三分离** + **四层门禁**：

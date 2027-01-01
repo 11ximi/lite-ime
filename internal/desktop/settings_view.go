@@ -87,6 +87,15 @@ func SettingsView(st *State) {
 			st.OnBehaviorChange()
 		}
 	})
+	ui.Watch(func() bool { return st.VoiceEnabled.Get() }, func(on, prev bool) {
+		if on == prev || st.OnVoiceToggle == nil {
+			return
+		}
+		if err := st.OnVoiceToggle(on); err != nil {
+			st.ShowToast(err.Error(), true)
+			st.VoiceEnabled.Set(prev)
+		}
+	})
 
 	type themeKey struct {
 		mode string
@@ -399,6 +408,62 @@ func viewTabGeneral(st *State, d tokens.Tokens, lang string) {
 			OnError: func(err error) {
 				st.ShowToast(i18n.Tf("Failed to update startup setting: %s", err.Error()), true)
 			},
+		})
+	})
+
+	// Section 4: Voice Input (optional offline speech model + ASR engine)
+	settingsSection(d, i18n.T("Voice Input"), func() {
+		components.SettingRow(d, i18n.T("Voice input"), i18n.T("Toggle recording from the tray or with Ctrl + Alt + V; recognized text is typed straight into the active app."), func() {
+			ui.Switch(st.VoiceEnabled, "").Key("settings-voice-enabled").Label(i18n.T("Voice input")).Style(s.NoShrink(true))
+		})
+		components.InsetDivider(d)
+		components.SettingRow(d, i18n.T("Voice hotkey"), i18n.T("Press once to start, press again to stop."), func() {
+			ui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+				ui.Dynamic(func() {
+					if st.VoiceHotkeyCapturing.Get() {
+						ui.Text(i18n.T("Press keys… Esc to cancel")).Style(
+							s.FontSize(tokens.Scaled(tokens.MetaSize)), s.TextColor(d.Text2),
+						)
+						return
+					}
+					for _, key := range voiceHotkeyKeycaps(st.VoiceHotkey.Get()) {
+						ui.Text(key).Style(
+							s.FontSize(tokens.Scaled(tokens.MetaSize)), s.FontWeight(600), s.TextColor(d.Text),
+							s.Background(d.ControlBg), s.BorderWidth(1), s.BorderColor(d.Line3),
+							s.Radius(6), s.Padding(3, 8), s.NoShrink(true),
+						)
+					}
+				})
+				components.ActionButton(d, components.ButtonSecondary, "settings-voice-hotkey", i18n.T("Change"), "edit").
+					OnClick(func() {
+						if st.OnVoiceHotkeyCapture != nil {
+							st.OnVoiceHotkeyCapture()
+						}
+					})
+			})
+		})
+		components.InsetDivider(d)
+		components.SettingRow(d, i18n.T("Offline speech model"), i18n.T("Download the 16.9 MB model once; recognition runs fully offline."), func() {
+			ui.Dynamic(func() {
+				if st.VoiceDownloading.Get() {
+					ui.Text(st.VoiceStatus).Style(
+						s.FontSize(tokens.Scaled(tokens.MetaSize)), s.FontFeatures("tnum"), s.TextColor(d.Text2),
+					)
+					return
+				}
+				if st.VoiceReady.Get() {
+					ui.Text(st.VoiceStatus.Get()).Style(
+						s.FontSize(tokens.Scaled(tokens.MetaSize)), s.FontFeatures("tnum"), s.TextColor(d.Text2),
+					)
+					return
+				}
+				components.ActionButton(d, components.ButtonPrimary, "settings-voice-download", i18n.T("Download voice model"), "download").
+					OnClick(func() {
+						if st.OnVoiceDownload != nil {
+							st.OnVoiceDownload()
+						}
+					})
+			})
 		})
 	})
 }

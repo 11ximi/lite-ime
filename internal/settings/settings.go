@@ -8,6 +8,8 @@ import (
 
 	"github.com/11ximi/lite-kit/atomicfile"
 	kiti18n "github.com/11ximi/lite-kit/i18n"
+
+	"github.com/11ximi/lite-ime/internal/voice"
 )
 
 const maxSettingsBytes = 1 << 20
@@ -29,6 +31,8 @@ type Config struct {
 	StartMinimized     bool   `json:"start_minimized"`      // stay in system tray on startup
 	AutoCheckUpdates   bool   `json:"auto_check_updates"`   // check signed GitHub releases automatically
 	AutoInstallUpdates bool   `json:"auto_install_updates"` // download and install updates automatically
+	VoiceEnabled       bool   `json:"voice_enabled"`        // voice input switch (requires downloaded offline ASR model)
+	VoiceHotkey        string `json:"voice_hotkey"`         // global toggle hotkey spec, e.g. "RCtrl" or "Ctrl+Alt+V"
 }
 
 func Default() Config {
@@ -48,6 +52,7 @@ func Default() Config {
 		StartMinimized:     true,
 		AutoCheckUpdates:   true,
 		AutoInstallUpdates: false,
+		VoiceHotkey:        voice.DefaultHotkeySpec,
 	}
 }
 
@@ -73,6 +78,11 @@ func (c Config) Normalize() Config {
 		c.FontSize = strings.ToLower(strings.TrimSpace(c.FontSize))
 	default:
 		c.FontSize = "normal"
+	}
+	if hk, err := voice.ParseHotkey(c.VoiceHotkey); err == nil {
+		c.VoiceHotkey = hk.Format()
+	} else {
+		c.VoiceHotkey = voice.DefaultHotkeySpec
 	}
 	return c
 }

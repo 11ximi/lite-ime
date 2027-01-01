@@ -37,12 +37,24 @@ import (
 	imesetup "github.com/11ximi/lite-ime/internal/setup"
 	"github.com/11ximi/lite-ime/internal/shuangpin"
 	"github.com/11ximi/lite-ime/internal/userdict"
+	"github.com/11ximi/lite-ime/internal/voice"
 )
 
 const (
 	appName        = imesetup.AppDisplayName
 	releaseURLBase = "https://github.com/11ximi/lite-ime/releases/tag/v"
 )
+
+func fmtBytes(n int64) string {
+	switch {
+	case n >= 1<<20:
+		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
+	case n >= 1<<10:
+		return fmt.Sprintf("%.0f KB", float64(n)/(1<<10))
+	default:
+		return fmt.Sprintf("%d B", n)
+	}
+}
 
 func currentVersion() string {
 	if v := strings.TrimSpace(mygo.App.Version()); v != "" {
@@ -392,16 +404,19 @@ func main() {
 		return nil
 	}
 
-	if modelPath, searched, err := resolveModelPath(*modelFlag, dataDir); err != nil {
+	lmModelPath, searched, err := resolveModelPath(*modelFlag, dataDir)
+	if err != nil {
 		log.Printf("lite-ime: model auto-detect failed: %v (searched=%v)", err, searched)
 		st.ModelLoaded.Set(false)
 		st.ModelError.Set(err.Error())
 		st.ModelSummary.Set(i18n.T("Not loaded"))
-	} else if err := attachModel(modelPath); err != nil {
-		log.Printf("lite-ime: load model %s failed: %v", modelPath, err)
+		lmModelPath = ""
+	} else if err := attachModel(lmModelPath); err != nil {
+		log.Printf("lite-ime: load model %s failed: %v", lmModelPath, err)
 		st.ModelLoaded.Set(false)
-		st.ModelError.Set(i18n.Tf("Failed to load model (%s): %v", modelPath, err))
+		st.ModelError.Set(i18n.Tf("Failed to load model (%s): %v", lmModelPath, err))
 		st.ModelSummary.Set(i18n.T("Load failed"))
+		lmModelPath = ""
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -458,6 +473,180 @@ func main() {
 			})
 		}
 		toastMu.Unlock()
+	}
+
+	// ---- Voice input: optional offline ASR (model downloaded on demand from Settings) ----
+	voiceModelPath := voice.ModelPath(dataDir)
+	voiceCtrl := voice.NewController(voiceModelPath, lmModelPath)
+	voiceReady := voice.ModelReady(voiceModelPath)
+	st.VoiceReady.Set(voiceReady)
+	if voiceReady {
+		st.VoiceStatus.Set(i18n.Tf("Voice model ready (%s)", fmtBytes(voice.ModelSizeBytes)))
+	}
+	st.VoiceEnabled.Set(voiceReady && cfg.VoiceEnabled)
+	voiceHotkey, hkErr := voice.ParseHotkey(cfg.VoiceHotkey)
+	if hkErr != nil {
+		voiceHotkey = voice.DefaultHotkey()
+	}
+	st.VoiceHotkey.Set(voiceHotkey.Format())
+
+	voiceCtrl.OnState = func(s voice.State) {
+		if settingsWin != nil {
+			settingsWin.Update(func() { st.VoiceRecording.Set(s == voice.StateRecording) })
+		}
+		switch s {
+		case voice.StateRecording:
+			showToast(i18n.Tf("Listening… press %s again, or use the tray, to stop.", desktop.VoiceHotkeyLabel(st.VoiceHotkey.Peek())), false)
+		case voice.StateTranscribing:
+			showToast(i18n.T("Recognizing…"), false)
+		}
+	}
+	voiceCtrl.OnText = func(text string) {
+		if !mgr.CommitExternal(text) {
+			showToast(i18n.T("No focused text field to type into."), true)
+			return
+		}
+		showToast(i18n.Tf("Typed: %s", text), false)
+	}
+	voiceCtrl.OnError = func(err error) {
+		showToast(i18n.Tf("Voice input failed: %s", err.Error()), true)
+	}
+
+	toggleVoice := func() {
+		if !st.VoiceEnabled.Peek() {
+			showToast(i18n.T("Voice input is off. Turn it on in Settings → Voice Input."), false)
+			return
+		}
+		voiceCtrl.Toggle()
+	}
+	st.OnToggleVoice = toggleVoice
+
+	var (
+		voiceHotkeyMu   sync.Mutex
+		voiceHotkeyStop func()
+		voiceHotkeyCur  = voiceHotkey
+	)
+	startVoiceHotkey := func() {
+		voiceHotkeyMu.Lock()
+		defer voiceHotkeyMu.Unlock()
+		if voiceHotkeyStop != nil {
+			return
+		}
+		stop, err := voice.RegisterHotkey(voiceHotkeyCur, toggleVoice)
+		if err != nil {
+			log.Printf("lite-ime: voice hotkey unavailable: %v", err)
+			return
+		}
+		voiceHotkeyStop = stop
+		log.Printf("lite-ime: voice hotkey registered (%s)", voiceHotkeyCur.Format())
+	}
+	stopVoiceHotkey := func() {
+		voiceHotkeyMu.Lock()
+		defer voiceHotkeyMu.Unlock()
+		if voiceHotkeyStop != nil {
+			voiceHotkeyStop()
+			voiceHotkeyStop = nil
+		}
+	}
+
+	// OnVoiceHotkeyCapture pauses the current hotkey and waits for the next key
+	// combination the user presses (Esc cancels), then persists and re-registers.
+	st.OnVoiceHotkeyCapture = func() {
+		if st.VoiceHotkeyCapturing.Peek() {
+			return
+		}
+		wasEnabled := st.VoiceEnabled.Peek()
+		stopVoiceHotkey()
+		if settingsWin != nil {
+			settingsWin.Update(func() { st.VoiceHotkeyCapturing.Set(true) })
+		}
+		go func() {
+			capCtx, capCancel := context.WithTimeout(ctx, 20*time.Second)
+			defer capCancel()
+			hk, err := voice.CaptureHotkey(capCtx)
+			if err != nil {
+				if settingsWin != nil {
+					settingsWin.Update(func() { st.VoiceHotkeyCapturing.Set(false) })
+				}
+				if wasEnabled {
+					startVoiceHotkey()
+				}
+				if errors.Is(err, voice.ErrCaptureCanceled) {
+					return
+				}
+				log.Printf("lite-ime: voice hotkey capture failed: %v", err)
+				showToast(i18n.Tf("Hotkey capture failed: %s", err.Error()), true)
+				return
+			}
+			voiceHotkeyMu.Lock()
+			voiceHotkeyCur = hk
+			voiceHotkeyMu.Unlock()
+			spec := hk.Format()
+			if settingsWin != nil {
+				settingsWin.Update(func() {
+					st.VoiceHotkeyCapturing.Set(false)
+					st.VoiceHotkey.Set(spec)
+					saveSettings()
+				})
+			}
+			if wasEnabled {
+				startVoiceHotkey()
+			}
+			showToast(i18n.Tf("Voice hotkey set to %s", desktop.VoiceHotkeyLabel(spec)), false)
+		}()
+	}
+
+	st.OnVoiceToggle = func(enabled bool) error {
+		if enabled && !voice.ModelReady(voiceModelPath) {
+			return errors.New(i18n.T("Download the voice model before turning on voice input."))
+		}
+		if enabled {
+			startVoiceHotkey()
+		} else {
+			stopVoiceHotkey()
+		}
+		showToast(map[bool]string{true: i18n.T("Voice input enabled."), false: i18n.T("Voice input disabled.")}[enabled], false)
+		saveSettings()
+		return nil
+	}
+	st.OnVoiceDownload = func() {
+		if st.VoiceDownloading.Peek() {
+			return
+		}
+		if settingsWin != nil {
+			settingsWin.Update(func() {
+				st.VoiceDownloading.Set(true)
+				st.VoiceStatus.Set(i18n.T("Downloading…"))
+			})
+		}
+		go func() {
+			dlCtx, dlCancel := context.WithTimeout(ctx, 10*time.Minute)
+			defer dlCancel()
+			err := voice.DownloadModel(dlCtx, voice.ModelURL, voiceModelPath, func(done, total int64) {
+				if settingsWin != nil {
+					settingsWin.Update(func() {
+						st.VoiceStatus.Set(i18n.Tf("Downloading %s / %s…", fmtBytes(done), fmtBytes(total)))
+					})
+				}
+			})
+			if err != nil {
+				log.Printf("lite-ime: voice model download failed: %v", err)
+			}
+			if settingsWin != nil {
+				settingsWin.Update(func() {
+					st.VoiceDownloading.Set(false)
+					st.VoiceReady.Set(err == nil)
+					if err == nil {
+						st.VoiceStatus.Set(i18n.Tf("Voice model ready (%s)", fmtBytes(voice.ModelSizeBytes)))
+					}
+				})
+			}
+			if err != nil {
+				showToast(i18n.Tf("Voice model download failed: %s", err.Error()), true)
+				return
+			}
+			showToast(i18n.T("Voice model downloaded."), false)
+		}()
 	}
 
 	syncTray := func(mode string, enPunct bool) {
@@ -521,6 +710,7 @@ func main() {
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
 		alive.Store(false)
 		quitting.Store(true)
+		stopVoiceHotkey()
 		if st.Updater != nil {
 			st.Updater.Close()
 		}
@@ -1032,6 +1222,10 @@ func main() {
 		}
 
 		// 4. Start background update checker & Named Pipe / Unix Socket IPC Server
+		if st.VoiceEnabled.Peek() {
+			startVoiceHotkey()
+		}
+
 		if st.Updater != nil {
 			st.Updater.Start(ctx)
 		}

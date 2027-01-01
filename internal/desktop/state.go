@@ -9,7 +9,7 @@ import (
 	"github.com/11ximi/lite-ime/internal/shuangpin"
 )
 
-const AppVersion = "0.3.3"
+const AppVersion = "0.3.4"
 
 // CandidateItem is one rendered slot inside the fallback candidate popup.
 type CandidateItem struct {
@@ -51,6 +51,16 @@ type State struct {
 	AutoCheckUpdates   *ui.Signal[bool]
 	AutoInstallUpdates *ui.Signal[bool]
 
+	// Voice input (optional offline ASR component downloaded from Settings)
+	VoiceEnabled         *ui.Signal[bool]
+	VoiceReady           *ui.Signal[bool]
+	VoiceDownloading     *ui.Signal[bool]
+	VoiceProgress        *ui.Signal[float64]
+	VoiceStatus          *ui.Signal[string]
+	VoiceRecording       *ui.Signal[bool]
+	VoiceHotkey          *ui.Signal[string]
+	VoiceHotkeyCapturing *ui.Signal[bool]
+
 	// Revision counter to sync lite-ui widgets (ThemeModeRow, languageui.Row, startupui.Rows) without rebuilding view
 	SettingsRev *ui.Signal[uint64]
 
@@ -65,74 +75,86 @@ type State struct {
 	ToastErr         *ui.Signal[bool]
 
 	// Platform & app hooks wired by cmd/lite-ime
-	SystemLanguages     []string // OS preferred UI languages (mygo.App.PreferredLanguages)
-	Updater             *UpdateController
-	SystemDark          func() bool
-	OnCloseSettings     func()
-	OnSelectCandidate   func(slot int)
-	OnPrevPage          func()
-	OnNextPage          func()
-	OnToggleMode        func()
-	OnTogglePunct       func()
-	OnOpenSettings      func()
-	OnQuit              func()
-	OnSchemeChange      func(shuangpin.SchemeName)
-	OnLayoutChange      func(vertical bool)
-	OnPageSizeChange    func(size int)
-	OnFontSizeChange    func(idx int)
-	OnFuzzyChange       func(enabled bool)
-	OnThemeChange       func(mode string)
-	OnLanguageChange    func(code string)
-	OnBehaviorChange    func()
-	OnStartupChange     func(enabled, silent bool) error
-	OnAutoCheckChange   func(enabled bool) error
-	OnAutoInstallChange func(enabled bool) error
-	OnOpenURL           func(url string)
-	OnShowToast         func(msg string, isErr bool)
-	OnChooseModel       func()
-	OnExportUserDict    func()
-	OnImportUserDict    func()
-	OnClearUserDict     func()
-	OnOpenDataDir       func()
-	OnOpenLogFile       func()
+	SystemLanguages      []string // OS preferred UI languages (mygo.App.PreferredLanguages)
+	Updater              *UpdateController
+	SystemDark           func() bool
+	OnCloseSettings      func()
+	OnSelectCandidate    func(slot int)
+	OnPrevPage           func()
+	OnNextPage           func()
+	OnToggleMode         func()
+	OnTogglePunct        func()
+	OnOpenSettings       func()
+	OnQuit               func()
+	OnSchemeChange       func(shuangpin.SchemeName)
+	OnLayoutChange       func(vertical bool)
+	OnPageSizeChange     func(size int)
+	OnFontSizeChange     func(idx int)
+	OnFuzzyChange        func(enabled bool)
+	OnThemeChange        func(mode string)
+	OnLanguageChange     func(code string)
+	OnBehaviorChange     func()
+	OnStartupChange      func(enabled, silent bool) error
+	OnAutoCheckChange    func(enabled bool) error
+	OnAutoInstallChange  func(enabled bool) error
+	OnVoiceToggle        func(enabled bool) error
+	OnVoiceDownload      func()
+	OnToggleVoice        func()
+	OnVoiceHotkeyCapture func()
+	OnOpenURL            func(url string)
+	OnShowToast          func(msg string, isErr bool)
+	OnChooseModel        func()
+	OnExportUserDict     func()
+	OnImportUserDict     func()
+	OnClearUserDict      func()
+	OnOpenDataDir        func()
+	OnOpenLogFile        func()
 }
 
 func NewState() *State {
 	st := &State{
-		Preedit:            ui.NewSignal(""),
-		Candidates:         ui.NewSignalFunc([]CandidateItem(nil), nil),
-		SlotCount:          ui.NewSignal(0),
-		Page:               ui.NewSignal(0),
-		TotalPages:         ui.NewSignal(0),
-		Highlight:          ui.NewSignal(0),
-		Mode:               ui.NewSignal("zh"),
-		EnglishPunct:       ui.NewSignal(false),
-		ModeBadge:          ui.NewSignal(""),
-		LatencyMs:          ui.NewSignal(0.0),
-		ActiveTab:          ui.NewSignal("general"),
-		SchemeIdx:          ui.NewSignal(0),
-		LayoutIdx:          ui.NewSignal(0),
-		PageSizeIdx:        ui.NewSignal(0),
-		FontSizeIdx:        ui.NewSignal(1),
-		ThemeMode:          ui.NewSignal("system"),
-		Language:           ui.NewSignal(i18n.System),
-		DisplayLang:        ui.NewSignal(i18n.Language()),
-		FuzzyOn:            ui.NewSignal(false),
-		CommaPeriodPage:    ui.NewSignal(true),
-		AppAwareMode:       ui.NewSignal(true),
-		LaunchAtStartup:    ui.NewSignal(false),
-		StartMinimized:     ui.NewSignal(true),
-		AutoCheckUpdates:   ui.NewSignal(true),
-		AutoInstallUpdates: ui.NewSignal(false),
-		SettingsRev:        ui.NewSignal(uint64(0)),
-		ModelLoaded:        ui.NewSignal(true),
-		ModelError:         ui.NewSignal(""),
-		ModelSummary:       ui.NewSignal("v10 (63.4 MB)"),
-		UserWords:          ui.NewSignal(0),
-		LogPath:            ui.NewSignal(""),
-		ConfirmClearOpen:   ui.NewSignal(false),
-		Toast:              ui.NewSignal(""),
-		ToastErr:           ui.NewSignal(false),
+		Preedit:              ui.NewSignal(""),
+		Candidates:           ui.NewSignalFunc([]CandidateItem(nil), nil),
+		SlotCount:            ui.NewSignal(0),
+		Page:                 ui.NewSignal(0),
+		TotalPages:           ui.NewSignal(0),
+		Highlight:            ui.NewSignal(0),
+		Mode:                 ui.NewSignal("zh"),
+		EnglishPunct:         ui.NewSignal(false),
+		ModeBadge:            ui.NewSignal(""),
+		LatencyMs:            ui.NewSignal(0.0),
+		ActiveTab:            ui.NewSignal("general"),
+		SchemeIdx:            ui.NewSignal(0),
+		LayoutIdx:            ui.NewSignal(0),
+		PageSizeIdx:          ui.NewSignal(0),
+		FontSizeIdx:          ui.NewSignal(1),
+		ThemeMode:            ui.NewSignal("system"),
+		Language:             ui.NewSignal(i18n.System),
+		DisplayLang:          ui.NewSignal(i18n.Language()),
+		FuzzyOn:              ui.NewSignal(false),
+		CommaPeriodPage:      ui.NewSignal(true),
+		AppAwareMode:         ui.NewSignal(true),
+		LaunchAtStartup:      ui.NewSignal(false),
+		StartMinimized:       ui.NewSignal(true),
+		AutoCheckUpdates:     ui.NewSignal(true),
+		AutoInstallUpdates:   ui.NewSignal(false),
+		VoiceEnabled:         ui.NewSignal(false),
+		VoiceReady:           ui.NewSignal(false),
+		VoiceDownloading:     ui.NewSignal(false),
+		VoiceProgress:        ui.NewSignal(-1.0),
+		VoiceStatus:          ui.NewSignal(""),
+		VoiceRecording:       ui.NewSignal(false),
+		VoiceHotkey:          ui.NewSignal("RCtrl"),
+		VoiceHotkeyCapturing: ui.NewSignal(false),
+		SettingsRev:          ui.NewSignal(uint64(0)),
+		ModelLoaded:          ui.NewSignal(true),
+		ModelError:           ui.NewSignal(""),
+		ModelSummary:         ui.NewSignal("v10 (63.4 MB)"),
+		UserWords:            ui.NewSignal(0),
+		LogPath:              ui.NewSignal(""),
+		ConfirmClearOpen:     ui.NewSignal(false),
+		Toast:                ui.NewSignal(""),
+		ToastErr:             ui.NewSignal(false),
 	}
 	for i := range st.SlotTexts {
 		st.SlotTexts[i] = ui.NewSignal("")
@@ -175,6 +197,8 @@ func (st *State) ApplyConfig(cfg settings.Config) {
 	st.StartMinimized.Set(cfg.StartMinimized)
 	st.AutoCheckUpdates.Set(cfg.AutoCheckUpdates)
 	st.AutoInstallUpdates.Set(cfg.AutoInstallUpdates)
+	st.VoiceEnabled.Set(cfg.VoiceEnabled)
+	st.VoiceHotkey.Set(cfg.VoiceHotkey)
 	st.SettingsRev.Update(func(v uint64) uint64 { return v + 1 })
 }
 
@@ -196,6 +220,8 @@ func (st *State) ToConfig() settings.Config {
 		StartMinimized:     st.StartMinimized.Peek(),
 		AutoCheckUpdates:   st.AutoCheckUpdates.Peek(),
 		AutoInstallUpdates: st.AutoInstallUpdates.Peek(),
+		VoiceEnabled:       st.VoiceEnabled.Peek(),
+		VoiceHotkey:        st.VoiceHotkey.Peek(),
 	}.Normalize()
 }
 

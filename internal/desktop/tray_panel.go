@@ -22,6 +22,21 @@ func (st *State) TrayStatusText() string {
 
 // TrayPanel builds the shared Lite-family Arc glass tray flyout snapshot for Lite IME.
 func (st *State) TrayPanel() trayui.Panel {
+	voiceLabel := i18n.T("Start voice input")
+	if st.VoiceRecording.Peek() {
+		voiceLabel = i18n.T("Stop voice input")
+	}
+	voiceRow := trayui.Row{
+		Key:   "tray-toggle-voice",
+		Icon:  "mic",
+		Label: voiceLabel,
+		Hint:  VoiceHotkeyLabel(st.VoiceHotkey.Peek()),
+		OnClick: func() {
+			if st.OnToggleVoice != nil {
+				st.OnToggleVoice()
+			}
+		},
+	}
 	settingsRow := trayui.Row{
 		Key:   "tray-open-settings",
 		Icon:  "settings",
@@ -45,6 +60,7 @@ func (st *State) TrayPanel() trayui.Panel {
 
 	return trayui.Panel{
 		Sections: []trayui.Section{
+			{Rows: []trayui.Row{voiceRow}},
 			{Rows: []trayui.Row{settingsRow}},
 			{Rows: []trayui.Row{quitRow}},
 		},
