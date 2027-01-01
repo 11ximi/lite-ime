@@ -620,7 +620,7 @@ func main() {
 			})
 		}
 		go func() {
-			dlCtx, dlCancel := context.WithTimeout(ctx, 20*time.Minute)
+			dlCtx, dlCancel := context.WithTimeout(ctx, 60*time.Minute)
 			defer dlCancel()
 			err := voice.DownloadModel(dlCtx, voice.PackageURL, voiceDir, func(done, total int64) {
 				if settingsWin != nil {

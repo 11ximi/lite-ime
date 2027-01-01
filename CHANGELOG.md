@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.7] - 2027-01-01
+
+### Fixed
+- Voice model download now honours the Windows system proxy (Internet Settings): Go's `http.ProxyFromEnvironment` ignores it, so downloads bypassed the local proxy, crawled at ~40 KB/s and hit the 20-minute timeout. The download timeout is raised to 60 minutes and the temporary archive name no longer doubles `.part`.
+
 ## [0.3.6] - 2027-01-01
 
 ### Changed

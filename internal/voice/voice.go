@@ -92,7 +92,7 @@ func DownloadModel(ctx context.Context, url, dir string, progress func(done, tot
 	if err := os.MkdirAll(filepath.Dir(dir), 0o700); err != nil {
 		return err
 	}
-	zipPath := dir + ".zip.part"
+	zipPath := dir + ".zip"
 	if err := downloadVerified(ctx, url, zipPath, PackageSHA256, progress); err != nil {
 		return err
 	}
@@ -155,6 +155,9 @@ func unzipInto(zipPath, dir string) error {
 	return nil
 }
 
+// downloadClient honours environment and Windows system proxy settings.
+var downloadClient = &http.Client{Transport: &http.Transport{Proxy: systemProxy}}
+
 func downloadVerified(ctx context.Context, url, dst, wantSHA256 string, progress func(done, total int64)) error {
 	if dst == "" {
 		return errors.New("voice: empty download path")
@@ -166,7 +169,7 @@ func downloadVerified(ctx context.Context, url, dst, wantSHA256 string, progress
 	if err != nil {
 		return err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := downloadClient.Do(req)
 	if err != nil {
 		return err
 	}
