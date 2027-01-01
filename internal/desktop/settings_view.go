@@ -413,7 +413,7 @@ func viewTabGeneral(st *State, d tokens.Tokens, lang string) {
 
 	// Section 4: Voice Input (optional offline speech model + ASR engine)
 	settingsSection(d, i18n.T("Voice Input"), func() {
-		components.SettingRow(d, i18n.T("Voice input"), i18n.T("Toggle recording from the tray or with Ctrl + Alt + V; recognized text is typed straight into the active app."), func() {
+		components.SettingRow(d, i18n.T("Voice input"), i18n.T("Toggle recording from the tray or with the hotkey below; recognized text is typed straight into the active app."), func() {
 			ui.Switch(st.VoiceEnabled, "").Key("settings-voice-enabled").Label(i18n.T("Voice input")).Style(s.NoShrink(true))
 		})
 		components.InsetDivider(d)

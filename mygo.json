@@ -2,7 +2,7 @@
   "name": "LiteIME",
   "slug": "lite-ime",
   "identifier": "io.lite-ime.desktop",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "main": "./cmd/lite-ime",
   "out": "dist",
   "updates": {

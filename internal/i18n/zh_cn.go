@@ -114,7 +114,7 @@ var zhCN = map[string]string{
 	// Voice input
 	"Voice Input": "语音输入",
 	"Voice input": "语音输入",
-	"Toggle recording from the tray or with Ctrl + Alt + V; recognized text is typed straight into the active app.": "通过托盘菜单或 Ctrl + Alt + V 开始/停止录音，识别出的文字会直接输入到当前应用。",
+	"Toggle recording from the tray or with the hotkey below; recognized text is typed straight into the active app.": "通过托盘菜单或下方快捷键开始/停止录音，识别出的文字会直接输入到当前应用。",
 	"Offline speech model": "离线语音模型",
 	"Download the offline speech model (~54 MB) once; recognition runs fully offline.": "只需下载一次离线语音模型（约 54 MB），识别全程离线运行。",
 	"Download voice model":                                      "下载语音模型",

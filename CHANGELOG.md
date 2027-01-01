@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.8] - 2027-01-01
+
+### Fixed
+- Settings → Voice input description no longer claims the hotkey is Ctrl + Alt + V; it now points at the hotkey row below (default Right Ctrl, customizable).
+
 ## [0.3.7] - 2027-01-01
 
 ### Fixed
