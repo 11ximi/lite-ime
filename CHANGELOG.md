@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.14] - 2027-01-02
+
+### Added
+- Voice input: press Esc while listening or recognizing to cancel without typing or writing to the clipboard.
+- Voice input: successful dictation also writes the recognized text to the system clipboard, replacing its previous contents so clipboard history tools such as Lite Clip record it as the newest entry.
+- Voice input: holding Right Ctrl for about 120 ms starts recording immediately, with early feedback while the microphone opens; pressing another key before releasing Right Ctrl discards only that capture.
+
+### Changed
+- Voice toast now shows 「聆听中…」 immediately while the microphone opens instead of an intermediate 「正在打开麦克风…」 message.
+
+### Fixed
+- Voice recognition is serialized and canceled results are dropped, so a canceled transcription cannot commit text or interfere with the next recording.
+- TSF: the first Shift after restarting Lite IME or switching windows now reclaims focus and toggles mode; hosts that deliver only OnKeyUp are handled too, and the daemon asks the focused TSF client to refresh its host after a restart.
+- Setup: TSF component sync now checks the existing installation correctly.
+- Voice hotkey: multiple global hotkeys (dictation and temporary Esc cancel) can be registered and re-registered reliably.
+
 ## [0.3.13] - 2027-01-02
 
 ### Fixed

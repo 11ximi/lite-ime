@@ -24,6 +24,9 @@ func DefaultEndpoint() string {
 // NotifyHostWindow is a no-op outside Windows.
 func NotifyHostWindow(hwnd uintptr) {}
 
+// RefreshVoiceFocus is only needed for Windows TSF hosts.
+func (m *Manager) RefreshVoiceFocus() {}
+
 // Server serves the NDJSON IPC protocol over a Unix domain socket on non-Windows platforms.
 type Server struct {
 	endpoint string

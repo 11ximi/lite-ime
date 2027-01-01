@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 // Hotkey modifier and virtual-key constants (match Win32 MOD_* / VK_* values).
@@ -48,6 +49,46 @@ const DefaultHotkeySpec = "RCtrl"
 type Hotkey struct {
 	Mods uint32
 	VK   uint32
+}
+
+// Give normal Ctrl shortcuts a short head start. A tap fires on release;
+// holding Right Ctrl alone starts dictation without waiting for key-up.
+const rightCtrlHoldDelay = 120 * time.Millisecond
+
+type modifierGesture struct {
+	downAt          time.Time
+	used, triedHold bool
+	cancelHold      func()
+}
+
+func (g *modifierGesture) update(now time.Time, down, tapped, other bool, tap func(), hold func() func()) {
+	if g.downAt.IsZero() {
+		if !down {
+			if tapped && !other {
+				tap()
+			}
+			return
+		}
+		g.downAt = now
+	}
+	if other && !g.used {
+		g.used = true
+		if g.cancelHold != nil {
+			g.cancelHold()
+			g.cancelHold = nil
+		}
+	}
+	if !down {
+		if !g.used && g.cancelHold == nil {
+			tap()
+		}
+		*g = modifierGesture{}
+		return
+	}
+	if !g.used && !g.triedHold && hold != nil && now.Sub(g.downAt) >= rightCtrlHoldDelay {
+		g.triedHold = true
+		g.cancelHold = hold()
+	}
 }
 
 // DefaultHotkey returns the default Right Ctrl hotkey.

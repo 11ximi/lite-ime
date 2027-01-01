@@ -32,6 +32,18 @@ func (m *Manager) Handle(req Request) Response {
 }
 
 func (m *Manager) handleLocked(req Request) Response {
+	// Shift can be the first input after restarting the daemon or switching
+	// windows. Only the actual foreground TSF thread can reclaim focus.
+	if req.Op == "toggle_mode" && req.Active {
+		if req.Password || req.Hwnd == 0 || m.isForeground == nil || !m.isForeground(req.Hwnd) {
+			return Response{Error: "inactive host"}
+		}
+		if req.Hwnd != m.activeHwnd {
+			focus := req
+			focus.Op = "focus"
+			m.handleLocked(focus)
+		}
+	}
 	switch req.Op {
 	case "state", "select", "page", "toggle_mode", "poll_commit":
 		if m.passwordMode || (req.Hwnd != 0 && req.Hwnd != m.activeHwnd) ||
@@ -52,6 +64,8 @@ func (m *Manager) handleLocked(req Request) Response {
 			}
 			hadComp := m.isComposingLocked()
 			m.pendingCommit = ""
+			m.activeHwnd, m.activeApp = 0, ""
+			m.hasCaret = false
 			m.passwordMode = false
 			m.inProcUI = false
 			m.clearCompositionLocked()

@@ -347,6 +347,19 @@ bool IpcClient::SendToggleMode(IpcResponse& out) {
     return ExchangeLine("{\"op\":\"toggle_mode\",\"hwnd\":" + std::to_string(host_) + "}", out);
 }
 
+// A physical Shift tap, unlike a language bar click, comes from a checked
+// editable context. Send the same host identity as an ordinary keystroke.
+bool IpcClient::SendShiftTap(uint64_t hwnd, const std::string& app, bool inProcUI, IpcResponse& out) {
+    if (!hwnd) return false;
+    host_ = hwnd;
+    std::ostringstream os;
+    os << "{\"op\":\"toggle_mode\",\"active\":true,\"hwnd\":" << hwnd
+       << ",\"app\":\"" << EscapeJson(app) << "\"";
+    if (inProcUI) os << ",\"inproc_ui\":true";
+    os << "}";
+    return ExchangeLine(os.str(), out);
+}
+
 bool IpcClient::SendSelect(int slot, IpcResponse& out) {
     std::ostringstream os;
     os << "{\"op\":\"select\",\"slot\":" << slot << ",\"hwnd\":" << host_ << "}";

@@ -36,7 +36,6 @@ var (
 const (
 	wmHotkey = 0x0312
 	wmQuit   = 0x0012
-	hotkeyID = 1
 	// hwndMessage is HWND_MESSAGE (-3): a message-only window.
 	hwndMessage = ^uintptr(2)
 
@@ -70,18 +69,21 @@ type winMsg struct {
 	pt      struct{ x, y int32 }
 }
 
-// Only one global hotkey is registered at a time (voice input toggle).
+// Several hotkeys may be registered at once (voice toggle and the temporary
+// Esc cancel key while recording), each on its own message-only window.
 var (
 	hotkeyMu       sync.Mutex
-	hotkeyHandler  func()
-	hotkeyThreadID uint32
+	hotkeyHandlers = map[int]func(){}
+	hotkeySeq      int
+	hotkeyClass    sync.Once
+	hotkeyClassErr error
 	hotkeyProc     = windows.NewCallback(hotkeyWndProc)
 )
 
 func hotkeyWndProc(hwnd uintptr, message uint32, wParam, lParam uintptr) uintptr {
-	if message == wmHotkey && wParam == hotkeyID {
+	if message == wmHotkey {
 		hotkeyMu.Lock()
-		cb := hotkeyHandler
+		cb := hotkeyHandlers[int(wParam)]
 		hotkeyMu.Unlock()
 		if cb != nil {
 			go cb()
@@ -92,61 +94,56 @@ func hotkeyWndProc(hwnd uintptr, message uint32, wParam, lParam uintptr) uintptr
 	return r
 }
 
-// RegisterHotkey registers h globally and starts its watcher. onPress is invoked
-// from a fresh goroutine each time the key is activated (pressed and released
-// without any other key or mouse button involved). Call the returned stop
-// function to unregister the hotkey and end the watcher.
+// RegisterHotkey starts a global watcher. Right Ctrl alone may also start
+// recording on hold. The callbacks must return without blocking the watcher.
 //
 // Bare modifier hotkeys (Right Ctrl by default) cannot be registered through
 // RegisterHotKey, so they are detected by polling GetAsyncKeyState; combinations
 // with a non-modifier key use RegisterHotKey and are exclusive system-wide.
-func RegisterHotkey(h Hotkey, onPress func()) (func(), error) {
+func RegisterHotkey(h Hotkey, onPress func(), onHold func() func()) (func(), error) {
 	if err := h.Validate(); err != nil {
 		return nil, err
 	}
+	if onPress == nil {
+		return nil, errors.New("voice: missing hotkey callback")
+	}
 	if h.Mods == 0 && IsModifierVK(h.VK) {
-		return registerModifierPoll(h.VK, onPress), nil
+		if h.VK != VKRCtrl {
+			onHold = nil
+		}
+		return registerModifierPoll(h.VK, onPress, onHold), nil
 	}
 	return registerWinHotkey(h, onPress)
 }
 
-func registerModifierPoll(vk uint32, onPress func()) func() {
+func registerModifierPoll(vk uint32, onPress func(), onHold func() func()) func() {
 	stopCh := make(chan struct{})
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		ticker := time.NewTicker(pollInterval)
 		defer ticker.Stop()
-		held := false
-		used := false
+		var gesture modifierGesture
+		// Do not start a recording from a key held while registering.
+		skipUntilUp := asyncKeyState(vk)&0x8000 != 0
 		for {
 			select {
 			case <-stopCh:
-				return
-			case <-ticker.C:
-				st := asyncKeyState(vk)
-				down := st&0x8000 != 0
-				pressedSince := st&0x0001 != 0
-				switch {
-				case !held && down:
-					held = true
-					used = otherKeyDown(vk)
-				case !held && !down && pressedSince:
-					// Completed between two polls.
-					if !otherKeyDown(vk) && onPress != nil {
-						go onPress()
-					}
-				case held && down:
-					if !used && otherKeyDown(vk) {
-						used = true
-					}
-				case held && !down:
-					if !used && onPress != nil {
-						go onPress()
-					}
-					held = false
-					used = false
+				if gesture.cancelHold != nil {
+					gesture.cancelHold()
 				}
+				return
+			case now := <-ticker.C:
+				st := asyncKeyState(vk)
+				if skipUntilUp {
+					skipUntilUp = st&0x8000 != 0
+					continue
+				}
+				if st&0x8001 == 0 && gesture.downAt.IsZero() {
+					continue
+				}
+				gesture.update(now, st&0x8000 != 0, st&1 != 0,
+					!gesture.used && otherKeyDown(vk), onPress, onHold)
 			}
 		}
 	}()
@@ -157,6 +154,15 @@ func registerModifierPoll(vk uint32, onPress func()) func() {
 			<-done
 		})
 	}
+}
+
+// RegisterCancelHotkey claims Esc globally while voice input is active so it
+// cancels without reaching the foreground application. Unregister when idle.
+func RegisterCancelHotkey(onPress func()) (func(), error) {
+	if onPress == nil {
+		return nil, errors.New("voice: missing cancel callback")
+	}
+	return registerWinHotkey(Hotkey{VK: VKEscape}, onPress)
 }
 
 // CaptureHotkey waits for the next key combination the user presses and returns
@@ -226,9 +232,37 @@ func registerWinHotkey(h Hotkey, onPress func()) (func(), error) {
 	if err := user32.Load(); err != nil {
 		return nil, fmt.Errorf("voice: user32 unavailable: %w", err)
 	}
+	hotkeyClass.Do(func() {
+		hInst, _, _ := procGetModuleHandleW.Call(0)
+		className, err := windows.UTF16PtrFromString("LiteIMEVoiceHotkey")
+		if err != nil {
+			hotkeyClassErr = err
+			return
+		}
+		wc := wndClassExW{
+			cbSize:        uint32(unsafe.Sizeof(wndClassExW{})),
+			lpfnWndProc:   hotkeyProc,
+			hInstance:     hInst,
+			lpszClassName: className,
+		}
+		if r, _, e := procRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc))); r == 0 {
+			hotkeyClassErr = fmt.Errorf("voice: RegisterClassEx failed: %v", e)
+		}
+	})
+	if hotkeyClassErr != nil {
+		return nil, hotkeyClassErr
+	}
+	hotkeyMu.Lock()
+	hotkeySeq++
+	id := hotkeySeq
+	hotkeyMu.Unlock()
+
 	ready := make(chan error, 1)
 	done := make(chan struct{})
-	var once sync.Once
+	var (
+		once sync.Once
+		tid  uintptr
+	)
 
 	go func() {
 		runtime.LockOSThread()
@@ -241,16 +275,6 @@ func registerWinHotkey(h Hotkey, onPress func()) (func(), error) {
 			ready <- err
 			return
 		}
-		wc := wndClassExW{
-			cbSize:        uint32(unsafe.Sizeof(wndClassExW{})),
-			lpfnWndProc:   hotkeyProc,
-			hInstance:     hInst,
-			lpszClassName: className,
-		}
-		if r, _, e := procRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc))); r == 0 {
-			ready <- fmt.Errorf("voice: RegisterClassEx failed: %v", e)
-			return
-		}
 		hwnd, _, e := procCreateWindowExW.Call(
 			0, uintptr(unsafe.Pointer(className)), uintptr(unsafe.Pointer(className)),
 			0, 0, 0, 0, 0, hwndMessage, 0, hInst, 0,
@@ -259,15 +283,14 @@ func registerWinHotkey(h Hotkey, onPress func()) (func(), error) {
 			ready <- fmt.Errorf("voice: CreateWindowEx failed: %v", e)
 			return
 		}
-		if r, _, e := procRegisterHotKey.Call(hwnd, hotkeyID, uintptr(h.Mods|ModNoRepeat), uintptr(h.VK)); r == 0 {
+		if r, _, e := procRegisterHotKey.Call(hwnd, uintptr(id), uintptr(h.Mods|ModNoRepeat), uintptr(h.VK)); r == 0 {
 			_, _, _ = procDestroyWindow.Call(hwnd)
 			ready <- fmt.Errorf("voice: RegisterHotKey(%s) failed (already in use?): %v", h.Format(), e)
 			return
 		}
-		tid, _, _ := procGetCurrentThreadID.Call()
+		tid, _, _ = procGetCurrentThreadID.Call()
 		hotkeyMu.Lock()
-		hotkeyHandler = onPress
-		hotkeyThreadID = uint32(tid)
+		hotkeyHandlers[id] = onPress
 		hotkeyMu.Unlock()
 		ready <- nil
 
@@ -280,7 +303,10 @@ func registerWinHotkey(h Hotkey, onPress func()) (func(), error) {
 			_, _, _ = procTranslateMessage.Call(uintptr(unsafe.Pointer(&m)))
 			_, _, _ = procDispatchMessageW.Call(uintptr(unsafe.Pointer(&m)))
 		}
-		_, _, _ = procUnregisterHotKey.Call(hwnd, hotkeyID)
+		hotkeyMu.Lock()
+		delete(hotkeyHandlers, id)
+		hotkeyMu.Unlock()
+		_, _, _ = procUnregisterHotKey.Call(hwnd, uintptr(id))
 		_, _, _ = procDestroyWindow.Call(hwnd)
 	}()
 
@@ -290,12 +316,8 @@ func registerWinHotkey(h Hotkey, onPress func()) (func(), error) {
 	}
 	stop := func() {
 		once.Do(func() {
-			hotkeyMu.Lock()
-			tid := hotkeyThreadID
-			hotkeyThreadID = 0
-			hotkeyMu.Unlock()
 			if tid != 0 {
-				_, _, _ = procPostThreadMessageW.Call(uintptr(tid), wmQuit, 0, 0)
+				_, _, _ = procPostThreadMessageW.Call(tid, wmQuit, 0, 0)
 			}
 			<-done
 		})

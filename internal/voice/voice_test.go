@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -144,6 +145,15 @@ func voicedSamples() []float32 {
 
 func (f *fakeCapture) Stop() ([]float32, int) { return f.samples, 16000 }
 
+func waitForCaptureEvent(t *testing.T, ready <-chan struct{}) {
+	t.Helper()
+	select {
+	case <-ready:
+	case <-time.After(time.Second):
+		t.Fatal("timed out waiting for capture event")
+	}
+}
+
 func TestControllerToggleRecordsThenEmitsText(t *testing.T) {
 	c := NewController("")
 	c.openCapture = func() (capture, error) {
@@ -158,10 +168,17 @@ func TestControllerToggleRecordsThenEmitsText(t *testing.T) {
 
 	var states []State
 	textCh := make(chan string, 1)
-	c.OnState = func(s State) { states = append(states, s) }
+	ready := make(chan struct{})
+	c.OnState = func(s State) {
+		states = append(states, s)
+		if s == StateRecording {
+			close(ready)
+		}
+	}
 	c.OnText = func(text string) { textCh <- text }
 
 	c.Toggle()
+	waitForCaptureEvent(t, ready)
 	if c.State() != StateRecording {
 		t.Fatalf("state after first toggle = %v, want recording", c.State())
 	}
@@ -177,7 +194,7 @@ func TestControllerToggleRecordsThenEmitsText(t *testing.T) {
 	if c.State() != StateIdle {
 		t.Fatalf("state after transcription = %v, want idle", c.State())
 	}
-	want := []State{StateRecording, StateTranscribing, StateIdle}
+	want := []State{StateStarting, StateRecording, StateTranscribing, StateIdle}
 	if len(states) != len(want) {
 		t.Fatalf("states = %v, want %v", states, want)
 	}
@@ -194,8 +211,15 @@ func TestControllerReportsEmptyCapture(t *testing.T) {
 	errCh := make(chan error, 1)
 	c.OnError = func(err error) { errCh <- err }
 	c.OnText = func(string) { t.Error("no text expected for empty capture") }
+	ready := make(chan struct{})
+	c.OnState = func(s State) {
+		if s == StateRecording {
+			close(ready)
+		}
+	}
 
 	c.Toggle()
+	waitForCaptureEvent(t, ready)
 	c.Toggle()
 	select {
 	case err := <-errCh:
@@ -207,6 +231,147 @@ func TestControllerReportsEmptyCapture(t *testing.T) {
 	}
 	if c.State() != StateIdle {
 		t.Fatalf("state = %v, want idle", c.State())
+	}
+}
+
+type trackedCapture struct{ stopped chan struct{} }
+
+func (f *trackedCapture) Stop() ([]float32, int) {
+	close(f.stopped)
+	return voicedSamples(), 16000
+}
+
+func TestSlowOpenFeedbackAndCancellation(t *testing.T) {
+	c := NewController("")
+	states := make(chan State, 8)
+	c.OnState = func(s State) { states <- s }
+	started := make(chan struct{})
+	open := make(chan struct{})
+	first := &trackedCapture{make(chan struct{})}
+	second := &trackedCapture{make(chan struct{})}
+	c.openCapture = func() (capture, error) {
+		select {
+		case <-started:
+			return second, nil
+		default:
+			close(started)
+			<-open
+			return first, nil
+		}
+	}
+	c.transcribe = func([]float32, int) (string, error) {
+		t.Error("canceled audio was transcribed")
+		return "", nil
+	}
+	c.OnAudio = func([]float32, int) { t.Error("canceled audio was saved") }
+	expect := func(want State) {
+		t.Helper()
+		select {
+		case got := <-states:
+			if got != want {
+				t.Fatalf("state %d, want %d", got, want)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("state %d missing", want)
+		}
+	}
+	returned := make(chan struct{})
+	go func() {
+		c.Toggle()
+		close(returned)
+	}()
+	expect(StateStarting)
+	waitForCaptureEvent(t, started)
+	select {
+	case <-returned:
+	case <-time.After(time.Second):
+		close(open)
+		t.Fatal("Toggle blocked on the microphone")
+	}
+	c.Toggle()
+	expect(StateIdle)
+	cancel := c.BeginHold()
+	expect(StateStarting)
+	expect(StateRecording)
+	close(open)
+	waitForCaptureEvent(t, first.stopped)
+	if !c.Recording() || c.BeginHold() != nil {
+		t.Fatal("late open or repeated hold changed an active recording")
+	}
+	cancel()
+	expect(StateIdle)
+	waitForCaptureEvent(t, second.stopped)
+}
+
+func TestCancelDuringTranscriptionDropsResult(t *testing.T) {
+	c := NewController("")
+	c.openCapture = func() (capture, error) {
+		return &fakeCapture{samples: voicedSamples()}, nil
+	}
+	started := make(chan struct{})
+	release := make(chan struct{})
+	c.transcribe = func([]float32, int) (string, error) {
+		close(started)
+		<-release
+		return "不应上屏", nil
+	}
+	states := make(chan State, 8)
+	c.OnState = func(s State) { states <- s }
+	texts := make(chan string, 1)
+	c.OnText = func(text string) { texts <- text }
+	errs := make(chan error, 1)
+	c.OnError = func(err error) { errs <- err }
+	expect := func(want State) {
+		t.Helper()
+		select {
+		case got := <-states:
+			if got != want {
+				t.Fatalf("state %d, want %d", got, want)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("state %d missing", want)
+		}
+	}
+
+	c.Toggle()
+	expect(StateStarting)
+	expect(StateRecording)
+	c.Toggle()
+	expect(StateTranscribing)
+	waitForCaptureEvent(t, started)
+	c.Cancel()
+	expect(StateIdle)
+	close(release)
+	select {
+	case text := <-texts:
+		t.Fatalf("canceled transcription emitted text %q", text)
+	case err := <-errs:
+		t.Fatalf("canceled transcription emitted error %v", err)
+	case got := <-states:
+		t.Fatalf("canceled transcription emitted state %d", got)
+	case <-time.After(100 * time.Millisecond):
+	}
+	if c.State() != StateIdle {
+		t.Fatalf("state = %v, want idle", c.State())
+	}
+}
+
+func TestOpenFailureNeverSignalsListening(t *testing.T) {
+	c := NewController("")
+	want := errors.New("device busy")
+	c.openCapture = func() (capture, error) { return nil, want }
+	states := make(chan State, 4)
+	c.OnState = func(s State) { states <- s }
+	errCh := make(chan error, 1)
+	c.OnError = func(err error) { errCh <- err }
+	c.Toggle()
+	select {
+	case err := <-errCh:
+		if err != want || len(states) != 2 || <-states != StateStarting || <-states != StateIdle {
+			t.Fatalf("unexpected microphone failure sequence: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("open failure did not reach the UI")
 	}
 }
 

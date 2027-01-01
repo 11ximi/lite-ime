@@ -661,6 +661,7 @@ STDMETHODIMP LiteImeTextService::OnSetFocus(ITfDocumentMgr* pdimFocus, ITfDocume
 STDMETHODIMP LiteImeTextService::OnSetFocus(BOOL fForeground) {
     testKeyDownPending_ = false;
     IpcResponse resp;
+    if (!fForeground) shiftTapCandidate_ = false;
     if (fForeground) {
         RefreshUIHostMode(focusContext_);
         bool disabled = focusContext_ ? IsKeyboardDisabled(focusContext_) : false;
@@ -886,16 +887,21 @@ STDMETHODIMP LiteImeTextService::OnTestKeyUp(ITfContext* pic, WPARAM wParam, LPA
         if (shiftTapCandidate_ && elapsed <= 350 && !mouseDown &&
             (CurrentModifiers() & (kModCtrl | kModAlt | kModWin)) == 0) {
             shiftTapCandidate_ = false;
-            RefreshUIHostMode(pic);
+            ITfContext* ctx = pic ? pic : focusContext_;
+            if (IsKeyboardDisabled(ctx)) return S_OK;
+            RefreshUIHostMode(ctx);
+            bool suppressDaemon = useInProcUI_ || (candidateList_ && !candidateList_->ShouldShowOwnUI());
             IpcResponse resp;
-            if (ipc_.SendToggleMode(resp)) {
+            if (ipc_.SendShiftTap(reinterpret_cast<uint64_t>(msgHwnd_), appName_, suppressDaemon, resp)) {
                 if (!resp.mode.empty()) cachedMode_ = resp.mode;
                 SyncModeCompartments(resp.mode);
                 TsfLogf("ShiftTap toggle -> mode=%s", resp.mode.c_str());
                 if (!resp.commit.empty() || composition_ != nullptr) {
-                    RequestApplyResponse(pic, resp);
+                    RequestApplyResponse(ctx, resp);
                 }
                 UpdateCandidateUI(resp);
+            } else {
+                TsfLogf("ShiftTap toggle rejected or IPC unavailable");
             }
         } else {
             shiftTapCandidate_ = false;
@@ -904,11 +910,10 @@ STDMETHODIMP LiteImeTextService::OnTestKeyUp(ITfContext* pic, WPARAM wParam, LPA
     return S_OK;
 }
 
-STDMETHODIMP LiteImeTextService::OnKeyUp(ITfContext* /*pic*/, WPARAM /*wParam*/, LPARAM /*lParam*/, BOOL* pfEaten) {
-    if (!pfEaten) return E_INVALIDARG;
-    testKeyDownPending_ = false;
-    *pfEaten = FALSE;
-    return S_OK;
+STDMETHODIMP LiteImeTextService::OnKeyUp(ITfContext* pic, WPARAM wParam, LPARAM lParam, BOOL* pfEaten) {
+    // Some hosts skip the test callback. The first callback consumes the
+    // tap candidate, so a host delivering both cannot toggle twice.
+    return OnTestKeyUp(pic, wParam, lParam, pfEaten);
 }
 
 STDMETHODIMP LiteImeTextService::OnPreservedKey(ITfContext* pic, REFGUID rguid, BOOL* pfEaten) {
@@ -1422,6 +1427,7 @@ void LiteImeTextService::HandleAsyncCommitNotify() {
 bool LiteImeTextService::InitMessageWindow() {
     if (IsLoaderLockHeld()) return false;
     wmCommitNotify_ = RegisterWindowMessageW(LITEIME_COMMIT_MSG);
+    wmRefreshFocus_ = RegisterWindowMessageW(L"LiteIME_RefreshFocus");
     static const wchar_t* kCls = L"LiteImeTsfMsgWnd";
     WNDCLASSW wc{};
     wc.lpfnWndProc = MsgWndProc;
@@ -1458,6 +1464,20 @@ LRESULT CALLBACK LiteImeTextService::MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, 
     }
     auto* self = reinterpret_cast<LiteImeTextService*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
     if (self) {
+        if (self->wmRefreshFocus_ != 0 && msg == self->wmRefreshFocus_) {
+            // A restarted daemon has no host until the next TSF event. Check
+            // foreground ownership again in case focus moved since the post.
+            GUITHREADINFO info{};
+            info.cbSize = sizeof(info);
+            ITfDocumentMgr* doc = nullptr;
+            if (self->threadMgr_ && GetGUIThreadInfo(0, &info) && info.hwndFocus &&
+                GetWindowThreadProcessId(info.hwndFocus, nullptr) == GetCurrentThreadId() &&
+                SUCCEEDED(self->threadMgr_->GetFocus(&doc)) && doc) {
+                self->OnSetFocus(doc, nullptr);
+                doc->Release();
+            }
+            return 0;
+        }
         if (self->wmCommitNotify_ != 0 && msg == self->wmCommitNotify_) {
             self->HandleAsyncCommitNotify();
             return 0;

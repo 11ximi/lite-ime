@@ -140,6 +140,7 @@ private:
 
     HWND msgHwnd_ = nullptr;
     UINT wmCommitNotify_ = 0;
+    UINT wmRefreshFocus_ = 0;
     TfGuidAtom displayAttrAtom_ = TF_INVALID_GUIDATOM;
 
     // Keystroke deduplication (mirrors WeaselTSF/KeyEventSink.cpp, hardened with VK check)

@@ -66,6 +66,29 @@ func TestCandidateViewHeadless(t *testing.T) {
 	}
 }
 
+func TestVoiceToastTracksMicReadiness(t *testing.T) {
+	ui.TakeTurn(t)
+	prev := i18n.Language()
+	i18n.SetLanguage(i18n.Chinese)
+	defer i18n.SetLanguage(prev)
+	st := NewState()
+	tt := ui.NewTester(func() { VoiceToastView(st) }, 420, 64)
+	for _, step := range []struct{ kind, text string }{
+		{"listening", i18n.T("Listening…")},
+		{"busy", i18n.T("Recognizing…")},
+		{"done", i18n.T("Done")},
+		{"error", i18n.T("No text field focused")},
+		{"", ""},
+	} {
+		st.VoiceToastKind.Set(step.kind)
+		st.VoiceToastText.Set(step.text)
+		tt.Frame()
+		if step.text == "" && len(tt.Texts()) != 0 || step.text != "" && !tt.HasText(step.text) {
+			t.Fatalf("toast state %q: %v", step.kind, tt.Texts())
+		}
+	}
+}
+
 func TestSettingsViewHeadless(t *testing.T) {
 	ui.TakeTurn(t)
 	i18n.SetLanguage(i18n.Chinese)

@@ -3,7 +3,45 @@ package voice
 import (
 	"errors"
 	"testing"
+	"time"
 )
+
+func TestRightCtrlGesture(t *testing.T) {
+	type sample struct {
+		ms          int
+		down, other bool
+	}
+	press := sample{0, true, false}
+	hold := sample{120, true, false}
+	release := sample{2000, false, false}
+	chord := sample{90, true, true}
+	for _, test := range []struct {
+		name  string
+		input []sample
+		want  string
+	}{
+		{"tap", []sample{press, {50, false, false}}, "tap"},
+		{"not waiting for release", []sample{press, hold}, "start"},
+		{"hold only starts once", []sample{press, hold, {1800, true, false}, release}, "start"},
+		{"shortcut", []sample{press, chord, hold, release}, ""},
+		{"late shortcut discards capture", []sample{press, hold, {500, true, true}, release}, "start,discard"},
+		{"modifier already held", []sample{{0, true, true}, hold, release}, ""},
+		{"alternate key on release", []sample{press, {75, false, true}}, ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var g modifierGesture
+			var got string
+			for _, s := range test.input {
+				g.update(time.UnixMilli(int64(s.ms)), s.down, false, s.other,
+					func() { got += "tap" },
+					func() func() { got += "start"; return func() { got += ",discard" } })
+			}
+			if got != test.want {
+				t.Fatalf("events %q, want %q", got, test.want)
+			}
+		})
+	}
+}
 
 func TestParseHotkeyRoundtrip(t *testing.T) {
 	cases := []struct{ spec, want string }{

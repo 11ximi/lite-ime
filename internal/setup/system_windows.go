@@ -93,7 +93,7 @@ func SyncTSFIfNeeded(exePath, installDir string) error {
 	if !IsElevated() && !strings.EqualFold(filepath.Clean(filepath.Dir(exePath)), filepath.Clean(installDir)) {
 		return nil
 	}
-	sys := &winTSFSystem{}
+	sys := &winTSFSystem{cfg: KitConfig("")}
 	if installed := sys.ExistingInstallDir(); installed == "" || !strings.EqualFold(filepath.Clean(installed), filepath.Clean(installDir)) {
 		return nil
 	}

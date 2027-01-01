@@ -24,6 +24,7 @@ import (
 	"github.com/11ximi/lite-ui/tokens"
 	"github.com/11ximi/lite-ui/trayui"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/11ximi/lite-ime/internal/desktop"
@@ -507,52 +508,108 @@ func main() {
 		voiceToastWin.SetBounds(mygo.Rectangle{X: x, Y: y, Width: tw, Height: th})
 	}
 
-	var voiceToastMu sync.Mutex
+	// All window calls and timer ownership stay on the UI thread. In
+	// particular, callbacks from the modifier poller must never wait for it.
 	var voiceToastTimer *time.Timer
-	showVoiceToast := func(kind, text string, ttl time.Duration) {
-		voiceToastMu.Lock()
+	setVoiceToast := func(kind, text string, ttl time.Duration) {
 		if voiceToastTimer != nil {
 			voiceToastTimer.Stop()
 			voiceToastTimer = nil
 		}
-		voiceToastMu.Unlock()
-		if !alive.Load() || voiceToastWin == nil {
+		st.VoiceToastKind.Set(kind)
+		st.VoiceToastText.Set(text)
+		if text == "" {
+			voiceToastWin.Hide()
 			return
 		}
 		placeVoiceToast()
-		voiceToastWin.Update(func() {
-			st.VoiceToastKind.Set(kind)
-			st.VoiceToastText.Set(text)
-		})
 		voiceToastWin.ShowInactive()
 		if ttl > 0 {
-			voiceToastMu.Lock()
-			voiceToastTimer = time.AfterFunc(ttl, func() {
-				voiceToastMu.Lock()
-				voiceToastTimer = nil
-				voiceToastMu.Unlock()
-				if !alive.Load() || voiceToastWin == nil {
-					return
-				}
+			var timer *time.Timer
+			timer = time.AfterFunc(ttl, func() {
 				voiceToastWin.Update(func() {
+					if !alive.Load() || voiceToastTimer != timer {
+						return
+					}
+					voiceToastTimer = nil
 					st.VoiceToastText.Set("")
 					st.VoiceToastKind.Set("")
+					voiceToastWin.Hide()
 				})
-				voiceToastWin.Hide()
 			})
-			voiceToastMu.Unlock()
+			voiceToastTimer = timer
+		}
+	}
+	showVoiceToast := func(kind, text string, ttl time.Duration) {
+		voiceToastWin.Update(func() {
+			if alive.Load() && voiceCtrl.State() == voice.StateIdle {
+				setVoiceToast(kind, text, ttl)
+			}
+		})
+	}
+	var (
+		voiceCancelKeyMu   sync.Mutex
+		voiceCancelKeyStop func()
+	)
+	cancelVoice := func() {
+		if voiceCtrl.State() == voice.StateIdle {
+			return
+		}
+		log.Printf("lite-ime: voice canceled")
+		voiceCtrl.Cancel()
+		voiceToastWin.Update(func() {
+			if alive.Load() && voiceCtrl.State() == voice.StateIdle {
+				setVoiceToast("", "", 0)
+			}
+		})
+	}
+	// Esc is claimed globally only while voice input is active, so it cancels
+	// without acting on the foreground app and stays normal while idle.
+	syncVoiceCancelKey := func(active bool) {
+		voiceCancelKeyMu.Lock()
+		defer voiceCancelKeyMu.Unlock()
+		if active {
+			if voiceCancelKeyStop != nil {
+				return
+			}
+			stop, err := voice.RegisterCancelHotkey(cancelVoice)
+			if err != nil {
+				log.Printf("lite-ime: voice cancel key unavailable: %v", err)
+				return
+			}
+			voiceCancelKeyStop = stop
+			return
+		}
+		if voiceCancelKeyStop != nil {
+			voiceCancelKeyStop()
+			voiceCancelKeyStop = nil
 		}
 	}
 	voiceCtrl.OnState = func(s voice.State) {
-		if settingsWin != nil {
-			settingsWin.Update(func() { st.VoiceRecording.Set(s == voice.StateRecording) })
+		if !alive.Load() {
+			return
 		}
-		switch s {
-		case voice.StateRecording:
-			showVoiceToast("listening", i18n.T("Listening…"), 0)
-		case voice.StateTranscribing:
-			showVoiceToast("busy", i18n.T("Recognizing…"), 0)
+		syncVoiceCancelKey(voiceCtrl.State() != voice.StateIdle)
+		if s == voice.StateStarting {
+			go mgr.RefreshVoiceFocus()
 		}
+		voiceToastWin.Update(func() {
+			if !alive.Load() || voiceCtrl.State() != s {
+				return // A newer transition can overtake a slow device open.
+			}
+			wasRecording := st.VoiceRecording.Peek()
+			st.VoiceRecording.Set(s == voice.StateStarting || s == voice.StateRecording)
+			switch s {
+			case voice.StateStarting, voice.StateRecording:
+				setVoiceToast("listening", i18n.T("Listening…"), 0)
+			case voice.StateTranscribing:
+				setVoiceToast("busy", i18n.T("Recognizing…"), 0)
+			case voice.StateIdle:
+				if wasRecording {
+					setVoiceToast("", "", 0)
+				}
+			}
+		})
 	}
 	voiceCtrl.OnText = func(text string) {
 		hwnd, app := mgr.ActiveHost()
@@ -560,6 +617,11 @@ func main() {
 			log.Printf("lite-ime: voice commit: no active host (hwnd=%#x app=%q)", hwnd, app)
 			showVoiceToast("error", i18n.T("No text field focused"), 3000*time.Millisecond)
 			return
+		}
+		// Successful dictation also replaces the clipboard, so clipboard
+		// managers such as Lite Clip record it as the newest entry.
+		if err := mygo.Clipboard.Write(transfer.TextData(text)); err != nil {
+			log.Printf("lite-ime: voice clipboard copy failed: %v", err)
 		}
 		log.Printf("lite-ime: voice commit queued hwnd=%#x app=%q text=%q", hwnd, app, text)
 		showVoiceToast("done", i18n.T("Done"), 1400*time.Millisecond)
@@ -607,7 +669,7 @@ func main() {
 		if voiceHotkeyStop != nil {
 			return
 		}
-		stop, err := voice.RegisterHotkey(voiceHotkeyCur, toggleVoice)
+		stop, err := voice.RegisterHotkey(voiceHotkeyCur, voiceCtrl.Toggle, voiceCtrl.BeginHold)
 		if err != nil {
 			log.Printf("lite-ime: voice hotkey unavailable: %v", err)
 			return
@@ -679,6 +741,7 @@ func main() {
 			startVoiceHotkey()
 		} else {
 			stopVoiceHotkey()
+			cancelVoice()
 		}
 		showToast(map[bool]string{true: i18n.T("Voice input enabled."), false: i18n.T("Voice input disabled.")}[enabled], false)
 		saveSettings()
@@ -786,6 +849,11 @@ func main() {
 		alive.Store(false)
 		quitting.Store(true)
 		stopVoiceHotkey()
+		syncVoiceCancelKey(false)
+		voiceCtrl.Cancel()
+		if voiceToastTimer != nil {
+			voiceToastTimer.Stop()
+		}
 		if st.Updater != nil {
 			st.Updater.Close()
 		}
@@ -1267,19 +1335,20 @@ func main() {
 
 		// 2b. Floating voice status pill (bottom-center, frameless, never focused)
 		voiceToastWin = mygo.NewWindow(mygo.WindowOptions{
-			Title:         "Lite IME Voice",
-			Panel:         true,
-			Width:         420,
-			Height:        64,
-			Hidden:        true,
-			Frameless:     true,
-			Transparent:   allowTrans,
-			DisableShadow: true,
-			DisableResize: true,
-			DisableFocus:  true,
-			AlwaysOnTop:   true,
-			SkipTaskbar:   true,
-			Content:       ui.View(func() { desktop.VoiceToastView(st) }),
+			Title:             "Lite IME Voice",
+			IgnoreMouseEvents: true,
+			Panel:             true,
+			Width:             420,
+			Height:            64,
+			Hidden:            true,
+			Frameless:         true,
+			Transparent:       allowTrans,
+			DisableShadow:     true,
+			DisableResize:     true,
+			DisableFocus:      true,
+			AlwaysOnTop:       true,
+			SkipTaskbar:       true,
+			Content:           ui.View(func() { desktop.VoiceToastView(st) }),
 		})
 		voiceToastWin.SetActiveAppearance(true)
 

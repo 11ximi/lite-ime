@@ -67,6 +67,10 @@ type Manager struct {
 	lastHwnd      uint64
 	lastReply     Response
 
+	// Windows verifies the keyboard's foreground thread before accepting
+	// a focus change from a Shift tap or routing asynchronous dictation.
+	isForeground func(uint64) bool
+
 	// Hooks wired by the desktop shell
 	OnSnapshot   func(UISnapshot)
 	OnNotifyHost func(hwnd uint64)
@@ -311,12 +315,11 @@ func (m *Manager) CommitExternal(text string) bool {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.clearCompositionLocked()
-	m.clearContextLocked()
-	if m.activeHwnd == 0 || m.passwordMode {
-		m.emitSnapshotLocked("")
+	if m.activeHwnd == 0 || m.passwordMode || (m.isForeground != nil && !m.isForeground(m.activeHwnd)) {
 		return false
 	}
+	m.clearCompositionLocked()
+	m.clearContextLocked()
 	m.pendingCommit += text
 	m.notifyHostLocked()
 	m.emitSnapshotLocked("")

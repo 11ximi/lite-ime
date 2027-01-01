@@ -48,6 +48,57 @@ func NotifyHostWindow(hwnd uintptr) {
 	}
 }
 
+// The TSF message window is distinct from the editor HWND. Both are
+// owned by the foreground input thread, including in multi-window apps.
+func focusThread() uint32 {
+	var info windows.GUIThreadInfo
+	info.Size = uint32(unsafe.Sizeof(info))
+	if windows.GetGUIThreadInfo(0, &info) != nil || info.Focus == 0 {
+		return 0
+	}
+	tid, _ := windows.GetWindowThreadProcessId(info.Focus, nil)
+	return tid
+}
+
+func isForegroundHost(hwnd uint64) bool {
+	if hwnd == 0 {
+		return false
+	}
+	tid, _ := windows.GetWindowThreadProcessId(windows.HWND(hwnd), nil)
+	return tid != 0 && tid == focusThread()
+}
+
+// RefreshVoiceFocus asks the current TSF client to report focus again
+// when the daemon has missed the original focus event. No text is sent.
+func (m *Manager) RefreshVoiceFocus() {
+	active, _ := m.ActiveHost()
+	if isForegroundHost(active) {
+		return
+	}
+	tid := focusThread()
+	if tid == 0 {
+		return
+	}
+	find := user32.NewProc("FindWindowExW")
+	class, _ := windows.UTF16PtrFromString("LiteImeTsfMsgWnd")
+	const hwndMessage = ^uintptr(2)
+	var hwnd uintptr
+	for {
+		hwnd, _, _ = find.Call(hwndMessage, hwnd, uintptr(unsafe.Pointer(class)), 0)
+		if hwnd == 0 {
+			return
+		}
+		if owner, _ := windows.GetWindowThreadProcessId(windows.HWND(hwnd), nil); owner == tid {
+			name, _ := windows.UTF16PtrFromString("LiteIME_RefreshFocus")
+			msg, _, _ := procRegisterWindowMessageW.Call(uintptr(unsafe.Pointer(name)))
+			if msg != 0 {
+				procPostMessageW.Call(hwnd, msg, 0, 0)
+			}
+			return
+		}
+	}
+}
+
 // currentUserSIDString returns the interactive user's SID string (e.g. S-1-5-21-...) for pipe ACLs.
 func currentUserSIDString() string {
 	tu, err := windows.GetCurrentProcessToken().GetTokenUser()
@@ -67,6 +118,7 @@ func NewServer(endpoint string, mgr *Manager) *Server {
 	if endpoint == "" {
 		endpoint = DefaultEndpoint()
 	}
+	mgr.isForeground = isForegroundHost
 	return &Server{endpoint: endpoint, mgr: mgr}
 }
 

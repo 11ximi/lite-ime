@@ -11,8 +11,13 @@ import (
 var ErrCaptureCanceled = errors.New("voice: hotkey capture canceled")
 
 // RegisterHotkey requires Windows.
-func RegisterHotkey(h Hotkey, onPress func()) (func(), error) {
+func RegisterHotkey(h Hotkey, onPress func(), onHold func() func()) (func(), error) {
 	return nil, errors.New("voice: global hotkey requires Windows")
+}
+
+// RegisterCancelHotkey requires Windows.
+func RegisterCancelHotkey(onPress func()) (func(), error) {
+	return nil, errors.New("voice: cancel hotkey requires Windows")
 }
 
 // CaptureHotkey requires Windows.

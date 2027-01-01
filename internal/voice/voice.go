@@ -254,6 +254,10 @@ func downloadVerified(ctx context.Context, url, dst, wantSHA256 string, progress
 type Engine struct {
 	dir string
 
+	// runMu serializes helper requests. A canceled transcription may still be
+	// returning while the next recording is waiting to be recognized.
+	runMu sync.Mutex
+
 	mu   sync.Mutex
 	p    *helperProc
 	idle *time.Timer
@@ -377,6 +381,8 @@ func (e *Engine) discard(p *helperProc) {
 // Transcribe sends the captured PCM (as a temporary 16 kHz mono WAV) to the
 // helper and returns the recognized, punctuated text.
 func (e *Engine) Transcribe(samples []float32, sampleRate int) (string, error) {
+	e.runMu.Lock()
+	defer e.runMu.Unlock()
 	if sampleRate != 16000 {
 		samples = resampleLinear(samples, sampleRate, 16000)
 	}
@@ -558,6 +564,7 @@ type State int
 
 const (
 	StateIdle State = iota
+	StateStarting
 	StateRecording
 	StateTranscribing
 )
@@ -576,6 +583,9 @@ type Controller struct {
 	cap   capture
 	dir   string
 	eng   *Engine
+
+	// Opening a device may outlive a cancellation or a subsequent recording.
+	session uint64
 
 	// Hooks. Set once before use; invoked from the calling goroutine.
 	OnState func(State)
@@ -604,36 +614,100 @@ func (c *Controller) State() State {
 // Recording reports whether a microphone capture is in progress.
 func (c *Controller) Recording() bool { return c.State() == StateRecording }
 
-// Toggle switches between recording and recognizing.
+// Toggle reports startup immediately, even if the Windows audio driver is slow.
 func (c *Controller) Toggle() {
 	c.mu.Lock()
 	switch c.state {
 	case StateIdle:
-		open := c.openCapture
-		if open == nil {
-			open = openCaptureDevice
-		}
-		cp, err := open()
-		if err != nil {
-			c.mu.Unlock()
-			c.emitError(err)
-			return
-		}
-		c.cap = cp
-		c.state = StateRecording
+		c.beginLocked()
+	case StateStarting:
+		c.session++
+		c.state = StateIdle
 		c.mu.Unlock()
-		c.emitState(StateRecording)
-		go c.preload()
+		c.emitState(StateIdle)
 	case StateRecording:
 		cp := c.cap
 		c.cap = nil
+		id := c.session
 		c.state = StateTranscribing
 		c.mu.Unlock()
 		c.emitState(StateTranscribing)
-		go c.finish(cp)
+		go c.finish(cp, id)
 	case StateTranscribing:
-		// Recognition is short; ignore extra presses while it runs.
 		c.mu.Unlock()
+	}
+}
+
+// BeginHold starts only an idle recorder. A late chord cancels just this
+// recording, never a recording that was already in progress.
+func (c *Controller) BeginHold() func() {
+	c.mu.Lock()
+	if c.state != StateIdle {
+		c.mu.Unlock()
+		return nil
+	}
+	id := c.beginLocked()
+	return func() { c.cancel(id) }
+}
+
+// beginLocked consumes the lock. Neither the UI nor the hotkey poller waits
+// on waveInOpen, buffer preparation or model loading.
+func (c *Controller) beginLocked() uint64 {
+	c.session++
+	id := c.session
+	c.state = StateStarting
+	c.mu.Unlock()
+	c.emitState(StateStarting)
+	go c.startCapture(id)
+	return id
+}
+
+func (c *Controller) startCapture(id uint64) {
+	open := c.openCapture
+	if open == nil {
+		open = openCaptureDevice
+	}
+	cp, err := open()
+	c.mu.Lock()
+	if c.session != id || c.state != StateStarting {
+		c.mu.Unlock()
+		if cp != nil {
+			cp.Stop()
+		}
+		return
+	}
+	if err != nil {
+		c.state = StateIdle
+		c.mu.Unlock()
+		c.emitState(StateIdle)
+		c.emitError(err)
+		return
+	}
+	c.cap = cp
+	c.state = StateRecording
+	c.mu.Unlock()
+	c.emitState(StateRecording)
+	c.preload()
+}
+
+// Cancel discards an opening capture, an active recording or a running
+// recognition without emitting text or errors.
+func (c *Controller) Cancel() { c.cancel(0) }
+
+func (c *Controller) cancel(id uint64) {
+	c.mu.Lock()
+	if (id != 0 && id != c.session) || (c.state != StateStarting && c.state != StateRecording && c.state != StateTranscribing) {
+		c.mu.Unlock()
+		return
+	}
+	cp := c.cap
+	c.cap = nil
+	c.session++ // invalidate a late device open or transcription result
+	c.state = StateIdle
+	c.mu.Unlock()
+	c.emitState(StateIdle)
+	if cp != nil {
+		go cp.Stop()
 	}
 }
 
@@ -650,24 +724,30 @@ func (c *Controller) preload() {
 	eng.Preload()
 }
 
-func (c *Controller) finish(cp capture) {
+func (c *Controller) finish(cp capture, id uint64) {
 	samples, sr := cp.Stop()
+	if !c.isTranscribing(id) {
+		return
+	}
 	if len(samples) == 0 {
-		c.setState(StateIdle)
-		c.emitError(ErrNoSound)
+		if c.endTranscribing(id) {
+			c.emitError(ErrNoSound)
+		}
 		return
 	}
 	if c.OnAudio != nil {
 		c.OnAudio(samples, sr)
 	}
 	if float64(len(samples))/float64(maxInt(sr, 1)) < 0.2 {
-		c.setState(StateIdle)
-		c.emitError(ErrTooShort)
+		if c.endTranscribing(id) {
+			c.emitError(ErrTooShort)
+		}
 		return
 	}
 	if RMS(samples) < 0.0005 {
-		c.setState(StateIdle)
-		c.emitError(ErrNoSound)
+		if c.endTranscribing(id) {
+			c.emitError(ErrNoSound)
+		}
 		return
 	}
 	var (
@@ -679,14 +759,17 @@ func (c *Controller) finish(cp capture) {
 	} else {
 		eng, eerr := c.engine()
 		if eerr != nil {
-			c.setState(StateIdle)
-			c.emitError(eerr)
+			if c.endTranscribing(id) {
+				c.emitError(eerr)
+			}
 			return
 		}
 		text, err = eng.Transcribe(samples, sr)
 	}
+	if !c.endTranscribing(id) {
+		return // canceled while recognizing: drop the result
+	}
 	text = strings.TrimSpace(text)
-	c.setState(StateIdle)
 	if err != nil {
 		c.emitError(err)
 		return
@@ -698,6 +781,26 @@ func (c *Controller) finish(cp capture) {
 	if c.OnText != nil {
 		c.OnText(text)
 	}
+}
+
+func (c *Controller) isTranscribing(id uint64) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.session == id && c.state == StateTranscribing
+}
+
+// endTranscribing releases the session exactly once, unless it was canceled
+// or superseded.
+func (c *Controller) endTranscribing(id uint64) bool {
+	c.mu.Lock()
+	if c.session != id || c.state != StateTranscribing {
+		c.mu.Unlock()
+		return false
+	}
+	c.state = StateIdle
+	c.mu.Unlock()
+	c.emitState(StateIdle)
+	return true
 }
 
 func (c *Controller) engine() (*Engine, error) {

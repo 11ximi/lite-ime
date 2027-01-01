@@ -53,7 +53,9 @@ make gate                  # 精度与资源门禁
 设置 → 常规 → 语音输入：点击「下载语音模型」下载离线语音组件（约 113 MB，含标点模型，SHA-256 校验后解压到 `%APPDATA%\Lite IME\voice-zipformer-ctc-small\`），下载完成后即可打开「语音输入」开关。
 
 - **触发**：托盘菜单「开始/停止语音输入」或全局热键（**默认右 Ctrl**，按一下开始、再按一下结束并识别；可在设置里点「更改」后按下新的组合自定义，支持 `F1`~`F24`、`Ctrl+Alt+V` 这类组合；开关关闭时不注册热键）
-- **上屏**：识别结果走 TSF 的 `pendingCommit` → `poll_commit` 通路上屏到当前焦点应用（与鼠标选词同一条通路），密码框内自动抑制
+- 单独按住右 Ctrl 约 120 毫秒即可启动，松手后继续录音，再按一次结束。浮窗显示「聆听中…」时就可以说话。若在右 Ctrl 松开前按下其他键，输入法会丢弃这次临时录音。
+- **取消**：聆听中或识别中按 `Esc` 取消本次输入，不上屏也不写入剪贴板。
+- **上屏与剪贴板**：识别结果走 TSF 的 `pendingCommit` → `poll_commit` 通路上屏到当前焦点应用（与鼠标选词同一条通路），密码框内自动抑制；成功上屏的同时把文本写入系统剪贴板并覆盖原内容，Lite Clip 等剪贴板工具会将其记为新的一条历史。
 - **引擎**：常驻 helper（`voice-helper.exe`，sherpa-onnx C API）+ **Zipformer-CTC small zh INT8** 识别模型 + **ct-transformer int8** 标点模型（量化版，apache-2.0，从 `k2-fsa/sherpa-onnx` 发布获取）。按开始录音时后台预热（加载约 2.5s，与说话并行），停止后推理+标点 ~0.1s；空闲 60 秒 helper 自动退出释放 ~200MB 内存
 - **精度**：AISHELL-1 dev 300 条子集 CER 对比（去标点）：自研 lite-asr 5.58% / 6.74% / 11.98% → Zipformer-CTC small **2.27% / 2.52% / 2.95%**（原始 / 1.2x / 1.35x 语速）；同为 sherpa-onnx 的 Paraformer-zh INT8 为 1.79% / 2.16% / 2.27% 但组件包 222 MB，默认选用小包
 - **组件资产**：`asr-model-v4` Release 的 `lite-ime-voice-zipformer-ctc-small-punct-v1.zip`（118 MB，SHA-256 `4e38a8b848ca7aee531be6eb2cfeaa5ba02edf23824e6fc5b2bfde5c9c6502f7`），内含 `voice-helper.exe`、`sherpa-onnx-c-api.dll`、`onnxrt128.dll`（onnxruntime 1.28 改名）、`onnxruntime_providers_shared.dll`、`model.int8.onnx`、`tokens.txt`、`punct.int8.onnx`（ct-transformer 294MB fp32 量化成 int8 75.5MB）；离线环境可手动解压到 `%APPDATA%\Lite IME\voice-zipformer-ctc-small\`

@@ -55,7 +55,7 @@ type Request struct {
 	Mods      uint32 `json:"mods,omitempty"`       // Modifier bitmask (ModShift|ModCtrl|ModAlt|ModWin)
 	Down      bool   `json:"down,omitempty"`       // true for KeyDown, false for KeyUp
 	Rect      *Rect  `json:"rect,omitempty"`       // Caret bounding rectangle from ITfContextView::GetTextExt
-	Active    bool   `json:"active,omitempty"`     // For "focus": whether host context gained focus
+	Active    bool   `json:"active,omitempty"`     // Focus gained, or toggle_mode from a physical Shift tap
 	Password  bool   `json:"password,omitempty"`   // For "focus": whether target control is a password/secure input
 	InProcUI  bool   `json:"inproc_ui,omitempty"`  // True when TSF renders candidate bar in-process (high-ZBID hosts like SearchHost.exe)
 	App       string `json:"app,omitempty"`        // Host process name (e.g. "notepad.exe", "Code.exe")

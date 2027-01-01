@@ -45,6 +45,7 @@ public:
     bool SendCaret(const IpcRect& rect, uint64_t hwnd);
     bool SendReset(uint64_t hwnd);
     bool SendToggleMode(IpcResponse& out);
+    bool SendShiftTap(uint64_t hwnd, const std::string& app, bool inProcUI, IpcResponse& out);
     bool SendSelect(int slot, IpcResponse& out);
     bool SendPage(int delta, IpcResponse& out);
     bool PollCommit(IpcResponse& out);
