@@ -28,8 +28,8 @@ func TestModelReady(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if name == engineModel {
-			if err := f.Truncate(engineModelBytes); err != nil {
+		if size, ok := map[string]int64{engineModel: engineModelBytes, punctModel: punctModelBytes}[name]; ok {
+			if err := f.Truncate(size); err != nil {
 				t.Fatal(err)
 			}
 		} else if _, err := f.WriteString("x"); err != nil {

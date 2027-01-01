@@ -6,6 +6,7 @@ package voice
 
 import (
 	"archive/zip"
+	"bufio"
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
@@ -25,38 +26,50 @@ import (
 )
 
 const (
-	// PackageFileName is the voice component archive (sherpa-onnx runtime +
-	// Zipformer-CTC small zh INT8 model) hosted on the asr-model-v3 release.
-	PackageFileName = "lite-ime-voice-zipformer-ctc-small-zh-v1.zip"
+	// PackageFileName is the voice component archive (resident helper +
+	// Zipformer-CTC small zh INT8 model + ct-transformer int8 punctuation)
+	// hosted on the asr-model-v4 release.
+	PackageFileName = "lite-ime-voice-zipformer-ctc-small-punct-v1.zip"
 	// PackageTag is the GitHub release tag hosting the voice package.
-	PackageTag = "asr-model-v3"
+	PackageTag = "asr-model-v4"
 	// PackageURL is the download location used by the Settings window.
 	PackageURL = "https://github.com/11ximi/lite-ime/releases/download/" + PackageTag + "/" + PackageFileName
 	// PackageSHA256 is the expected digest of the voice package archive.
-	PackageSHA256 = "c1d63fde4112467a2e63790ae4a2c871ee76802ee9f301a519fe5533b0329c27"
-	// PackageSizeBytes is the expected archive size (~54 MiB).
-	PackageSizeBytes int64 = 56509593
+	PackageSHA256 = "4e38a8b848ca7aee531be6eb2cfeaa5ba02edf23824e6fc5b2bfde5c9c6502f7"
+	// PackageSizeBytes is the expected archive size (~113 MiB).
+	PackageSizeBytes int64 = 118282243
 
 	// VoiceDirName is the folder under the app data directory holding the
 	// extracted voice runtime and model. The model flavour is part of the
-	// name so an older (Paraformer) component is never mistaken for this one.
+	// name so an older component is never mistaken for this one.
 	VoiceDirName = "voice-zipformer-ctc-small"
 
-	engineExe    = "sherpa-onnx-offline.exe"
+	helperExe    = "voice-helper.exe"
 	engineModel  = "model.int8.onnx"
 	engineTokens = "tokens.txt"
+	punctModel   = "punct.int8.onnx"
 	// engineORTLib is onnxruntime.dll renamed: Windows ships an old
 	// onnxruntime.dll (Windows ML, IR <= 10) in System32 that wins the DLL
-	// search against the app folder, so the bundled executable imports the
+	// search against the app folder, so the bundled binaries import the
 	// 1.28 runtime under this name instead.
-	engineORTLib = "onnxrt128.dll"
+	engineORTLib    = "onnxrt128.dll"
+	engineCAPILib   = "sherpa-onnx-c-api.dll"
+	engineProviders = "onnxruntime_providers_shared.dll"
+
+	// voiceIdleTimeout stops the resident helper after a quiet period so the
+	// ~200 MB model memory is returned to the system.
+	voiceIdleTimeout = 60 * time.Second
 )
 
 // requiredFiles must exist inside the extracted voice component directory.
-var requiredFiles = []string{engineExe, engineModel, engineTokens, engineORTLib}
+var requiredFiles = []string{helperExe, engineCAPILib, engineORTLib, engineProviders, engineModel, engineTokens, punctModel}
 
-// engineModelBytes is the exact size of the Zipformer-CTC small zh INT8 model.
-const engineModelBytes int64 = 62666860
+// Exact model sizes of the Zipformer-CTC small zh INT8 model and the int8
+// ct-transformer punctuation model (guards against stale components).
+const (
+	engineModelBytes int64 = 62666860
+	punctModelBytes  int64 = 75519254
+)
 
 // VoiceDir returns the on-disk voice component directory inside dataDir.
 func VoiceDir(dataDir string) string {
@@ -77,8 +90,10 @@ func ModelReady(dir string) bool {
 			return false
 		}
 	}
-	if st, err := os.Stat(filepath.Join(dir, engineModel)); err != nil || st.Size() != engineModelBytes {
-		return false
+	for name, want := range map[string]int64{engineModel: engineModelBytes, punctModel: punctModelBytes} {
+		if st, err := os.Stat(filepath.Join(dir, name)); err != nil || st.Size() != want {
+			return false
+		}
 	}
 	return true
 }
@@ -229,10 +244,27 @@ func downloadVerified(ctx context.Context, url, dst, wantSHA256 string, progress
 	return os.Rename(part, dst)
 }
 
-// Engine runs offline recognition through the bundled sherpa-onnx executable
-// (Zipformer-CTC small zh INT8 acoustic model).
+// Engine runs offline recognition through the bundled resident voice helper
+// (Zipformer-CTC small zh INT8 model + ct-transformer int8 punctuation model).
+//
+// The helper loads both models once and then answers wav-path requests in
+// ~0.1 s. It is started when recording begins (Preload, overlapping the model
+// load with the user's speech) and stopped after voiceIdleTimeout of silence
+// so the ~200 MB model memory is only held while dictating.
 type Engine struct {
 	dir string
+
+	mu   sync.Mutex
+	p    *helperProc
+	idle *time.Timer
+}
+
+type helperProc struct {
+	cmd      *exec.Cmd
+	stdin    io.WriteCloser
+	out      *bufio.Reader
+	ready    chan struct{}
+	readyErr error
 }
 
 // NewEngine verifies dir holds the voice component and returns a recognizer.
@@ -243,12 +275,107 @@ func NewEngine(dir string) (*Engine, error) {
 	return &Engine{dir: dir}, nil
 }
 
-type sherpaResult struct {
-	Text string `json:"text"`
+// Preload starts the resident helper so a following Transcribe does not pay
+// the model load time. Safe to call repeatedly; the helper idles out after
+// voiceIdleTimeout when unused.
+func (e *Engine) Preload() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.p == nil {
+		if _, err := e.startLocked(); err != nil {
+			return
+		}
+	}
+	e.armIdleLocked()
 }
 
-// Transcribe writes the captured PCM as a 16 kHz mono WAV, runs the bundled
-// Zipformer-CTC recognizer and returns the transcript.
+// startLocked spawns the helper and reads its ready line in the background.
+func (e *Engine) startLocked() (*helperProc, error) {
+	cmd := exec.Command(filepath.Join(e.dir, helperExe),
+		"--tokens="+filepath.Join(e.dir, engineTokens),
+		"--zipformer-ctc-model="+filepath.Join(e.dir, engineModel),
+		"--punct-model="+filepath.Join(e.dir, punctModel),
+		"--num-threads=4",
+	)
+	hideWindow(cmd)
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	p := &helperProc{cmd: cmd, stdin: stdin, out: bufio.NewReaderSize(stdout, 64*1024), ready: make(chan struct{})}
+	go func() {
+		line, rerr := p.out.ReadString('\n')
+		if rerr != nil {
+			p.readyErr = rerr
+		} else if !strings.Contains(line, `"ready":true`) {
+			p.readyErr = fmt.Errorf("voice: helper failed to start: %s", strings.TrimSpace(line))
+		}
+		close(p.ready)
+	}()
+	e.p = p
+	return p, nil
+}
+
+func (e *Engine) armIdleLocked() {
+	if e.idle != nil {
+		e.idle.Stop()
+	}
+	e.idle = time.AfterFunc(voiceIdleTimeout, func() {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		e.stopLocked()
+	})
+}
+
+func (e *Engine) stopLocked() {
+	if e.idle != nil {
+		e.idle.Stop()
+		e.idle = nil
+	}
+	p := e.p
+	e.p = nil
+	if p == nil {
+		return
+	}
+	_ = p.stdin.Close()
+	done := make(chan struct{})
+	go func() {
+		_ = p.cmd.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		_ = p.cmd.Process.Kill()
+		<-done
+	}
+}
+
+// Close stops the resident helper immediately.
+func (e *Engine) Close() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.stopLocked()
+}
+
+// discard stops the helper if it is still the current one.
+func (e *Engine) discard(p *helperProc) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.p == p {
+		e.stopLocked()
+	}
+}
+
+// Transcribe sends the captured PCM (as a temporary 16 kHz mono WAV) to the
+// helper and returns the recognized, punctuated text.
 func (e *Engine) Transcribe(samples []float32, sampleRate int) (string, error) {
 	if sampleRate != 16000 {
 		samples = resampleLinear(samples, sampleRate, 16000)
@@ -267,33 +394,69 @@ func (e *Engine) Transcribe(samples []float32, sampleRate int) (string, error) {
 		return "", err
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, filepath.Join(e.dir, engineExe),
-		"--print-args=false",
-		"--num-threads=4",
-		"--tokens="+filepath.Join(e.dir, engineTokens),
-		"--zipformer-ctc-model="+filepath.Join(e.dir, engineModel),
-		wavPath,
-	)
-	hideWindow(cmd)
-	var stdout, stderr strings.Builder
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("voice: recognizer failed: %v", err)
-	}
-	for _, line := range strings.Split(stdout.String(), "\n") {
-		line = strings.TrimSpace(line)
-		if !strings.HasPrefix(line, "{") {
-			continue
-		}
-		var r sherpaResult
-		if err := json.Unmarshal([]byte(line), &r); err == nil {
-			return strings.TrimSpace(r.Text), nil
+	e.mu.Lock()
+	if e.p == nil {
+		if _, err := e.startLocked(); err != nil {
+			e.mu.Unlock()
+			return "", err
 		}
 	}
-	return "", errors.New("voice: recognizer returned no text")
+	p := e.p
+	e.mu.Unlock()
+
+	select {
+	case <-p.ready:
+	case <-time.After(30 * time.Second):
+		e.discard(p)
+		return "", errors.New("voice: recognizer did not become ready")
+	}
+	if p.readyErr != nil {
+		e.discard(p)
+		return "", p.readyErr
+	}
+
+	if _, err := io.WriteString(p.stdin, wavPath+"\n"); err != nil {
+		e.discard(p)
+		return "", err
+	}
+	type readResult struct {
+		line string
+		err  error
+	}
+	ch := make(chan readResult, 1)
+	go func() {
+		line, rerr := p.out.ReadString('\n')
+		ch <- readResult{line, rerr}
+	}()
+	var line string
+	select {
+	case r := <-ch:
+		if r.err != nil {
+			e.discard(p)
+			return "", r.err
+		}
+		line = r.line
+	case <-time.After(60 * time.Second):
+		e.discard(p)
+		return "", errors.New("voice: recognition timed out")
+	}
+
+	e.mu.Lock()
+	e.armIdleLocked()
+	e.mu.Unlock()
+
+	var out struct {
+		Text  string `json:"text"`
+		Error string `json:"error"`
+	}
+	line = strings.TrimSpace(line)
+	if err := json.Unmarshal([]byte(line), &out); err != nil {
+		return "", fmt.Errorf("voice: bad helper response: %q", line)
+	}
+	if out.Error != "" {
+		return "", fmt.Errorf("voice: helper: %s", out.Error)
+	}
+	return strings.TrimSpace(out.Text), nil
 }
 
 func maxInt(a, b int) int {
@@ -460,6 +623,7 @@ func (c *Controller) Toggle() {
 		c.state = StateRecording
 		c.mu.Unlock()
 		c.emitState(StateRecording)
+		go c.preload()
 	case StateRecording:
 		cp := c.cap
 		c.cap = nil
@@ -471,6 +635,19 @@ func (c *Controller) Toggle() {
 		// Recognition is short; ignore extra presses while it runs.
 		c.mu.Unlock()
 	}
+}
+
+// preload warms the resident recognizer while the user starts speaking so the
+// model load overlaps the utterance instead of delaying the result.
+func (c *Controller) preload() {
+	if c.transcribe != nil {
+		return // test seam: no real engine
+	}
+	eng, err := c.engine()
+	if err != nil {
+		return
+	}
+	eng.Preload()
 }
 
 func (c *Controller) finish(cp capture) {

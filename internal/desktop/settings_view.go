@@ -443,7 +443,7 @@ func viewTabGeneral(st *State, d tokens.Tokens, lang string) {
 			})
 		})
 		components.InsetDivider(d)
-		components.SettingRow(d, i18n.T("Offline speech model"), i18n.T("Download the offline speech model (~54 MB) once; recognition runs fully offline."), func() {
+		components.SettingRow(d, i18n.T("Offline speech model"), i18n.T("Download the offline speech model (~113 MB) once; recognition runs fully offline."), func() {
 			ui.Dynamic(func() {
 				if st.VoiceDownloading.Get() {
 					ui.Text(st.VoiceStatus).Style(

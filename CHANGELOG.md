@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.11] - 2027-01-02
+
+### Added
+- Automatic punctuation: the voice component now bundles an int8-quantized ct-transformer punctuation model (294 MB fp32 → 75.5 MB int8) applied to every transcript.
+- Resident voice helper (`voice-helper.exe`, built on the sherpa-onnx C API): loads the ASR + punctuation models once when recording starts (overlapped with speech, ~2.5 s), answers each utterance in ~0.1 s, and exits after 60 s idle to release the ~200 MB model memory.
+- Voice package `asr-model-v4` (118 MB) replaces the 56.5 MB one-shot CLI package.
+
 ## [0.3.10] - 2027-01-02
 
 ### Fixed
