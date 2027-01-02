@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.16] - 2027-01-02
+
+### Fixed
+- Settings and the updater now show the runtime app version instead of a compile-time constant, so 0.3.15 builds no longer report 0.3.14.
+- Auto-updates now refresh `Uninstall.exe` to match the new executable, eliminating stale-version uninstallers.
+- Fixed TSF DLL synchronization after auto-update/startup: the sync check now uses the real install metadata instead of an empty config, so System32/SysWOW64 copies are updated when they differ.
+- Installer/uninstaller now stop LiteIME processes from recorded previous install directories and remove owned files when migrating to a different directory, preventing two-install conflicts.
+- Manual update checks show feedback when automatic updates are unavailable in the build.
+
 ## [0.3.15] - 2027-01-02
 
 ### Changed
