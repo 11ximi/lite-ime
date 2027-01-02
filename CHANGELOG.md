@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.15] - 2027-01-02
+
+### Changed
+- Tray panel now uses the shared Lite-family skeleton (`lite-ui v0.11.2`): a single 「显示窗口」 row (opens the Settings window, the app's only window), the voice input toggle in the app section, and 「退出」; the duplicate 「偏好设置」 row is gone, and shortcut hints sit inside the row button so hover and click span the full row.
+- Rows without an icon keep the leading icon column, so all tray labels share one left edge.
+
 ## [0.3.14] - 2027-01-02
 
 ### Added
