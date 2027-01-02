@@ -65,7 +65,7 @@ func Default() Config {
 		LaunchAtStartup:    false,
 		StartMinimized:     true,
 		AutoCheckUpdates:   true,
-		AutoInstallUpdates: false,
+		AutoInstallUpdates: true,
 		VoiceHotkey:        voice.DefaultHotkeySpec,
 	}
 }

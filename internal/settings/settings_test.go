@@ -15,7 +15,7 @@ func TestStoreRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load default: %v", err)
 	}
-	if cfg.Scheme != "full" || cfg.PageSize != 5 || cfg.CandidateTheme != CandidateThemeDefault || !cfg.CommaPeriodPage || !cfg.CtrlSpaceToggle || !cfg.AppAwareMode || cfg.Language != "system" || !cfg.AutoCheckUpdates || cfg.AutoInstallUpdates {
+	if cfg.Scheme != "full" || cfg.PageSize != 5 || cfg.CandidateTheme != CandidateThemeDefault || !cfg.CommaPeriodPage || !cfg.CtrlSpaceToggle || !cfg.AppAwareMode || cfg.Language != "system" || !cfg.AutoCheckUpdates || !cfg.AutoInstallUpdates {
 		t.Fatalf("unexpected defaults: %+v", cfg)
 	}
 
@@ -32,7 +32,7 @@ func TestStoreRoundTrip(t *testing.T) {
 	cfg.FontFamily = "Segoe UI"
 	cfg.VoiceCopyToClipboard = true
 	cfg.AutoCheckUpdates = false
-	cfg.AutoInstallUpdates = true
+	cfg.AutoInstallUpdates = false
 	cfg.AccentColor = "#5e8bff"
 	if err := st.Save(cfg); err != nil {
 		t.Fatalf("Save: %v", err)

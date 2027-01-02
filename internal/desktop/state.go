@@ -163,7 +163,7 @@ func NewState() *State {
 		LaunchAtStartup:      ui.NewSignal(false),
 		StartMinimized:       ui.NewSignal(true),
 		AutoCheckUpdates:     ui.NewSignal(true),
-		AutoInstallUpdates:   ui.NewSignal(false),
+		AutoInstallUpdates:   ui.NewSignal(true),
 		VoiceEnabled:         ui.NewSignal(false),
 		VoiceCopyToClipboard: ui.NewSignal(false),
 		VoiceReady:           ui.NewSignal(false),
