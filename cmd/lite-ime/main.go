@@ -294,7 +294,13 @@ func main() {
 	}
 
 	exePath, _ := os.Executable()
-	repairInstallation := appkit.NewRepairFuncWith(setupCfg, exePath, imesetup.NewSystem(setupCfg))
+	baseRepair := appkit.NewRepairFuncWith(setupCfg, exePath, imesetup.NewSystem(setupCfg))
+	repairInstallation := func(ctx context.Context) error {
+		if err := baseRepair(ctx); err != nil {
+			return err
+		}
+		return imesetup.RefreshUninstaller(exePath)
+	}
 
 	modelFlag := flag.String("model", "", "path to .lm binary model (auto-detected if empty)")
 	endpointFlag := flag.String("endpoint", "", "override IPC pipe/socket path")
@@ -361,6 +367,7 @@ func main() {
 	srv := ipc.NewServer(*endpointFlag, mgr)
 
 	st := desktop.NewState()
+	st.Version = ver
 	st.SystemLanguages = sysLangs
 	st.ApplyConfig(cfg)
 	st.SystemDark = mygo.Theme.IsDark
@@ -1405,6 +1412,9 @@ func main() {
 		log.Printf("lite-ime ready (settingsVisible=%v modelLoaded=%v)", !startHidden || tray == nil, st.ModelLoaded.Peek())
 		if runtime.GOOS == "windows" {
 			go func() {
+				if err := imesetup.RefreshUninstaller(exePath); err != nil {
+					log.Printf("lite-ime: uninstaller refresh failed: %v", err)
+				}
 				if err := imesetup.SyncTSFIfNeeded(exePath, filepath.Dir(exePath)); err != nil {
 					log.Printf("lite-ime: TSF sync check failed: %v", err)
 				}

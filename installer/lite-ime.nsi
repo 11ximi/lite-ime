@@ -13,7 +13,7 @@ SetCompressorDictSize 16
 !include "FileFunc.nsh"
 
 !ifndef APP_VERSION
-  !define APP_VERSION "0.3.3"
+  !define APP_VERSION "0.3.15"
 !endif
 !ifndef DIST_DIR
   !define DIST_DIR "..\dist\windows-amd64"

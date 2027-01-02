@@ -323,7 +323,7 @@ func viewSettingsSidebar(st *State, d tokens.Tokens) {
 				}
 				ui.Text(i18n.T("Data folder")).Style(s.FontSize(11.5), s.SingleLine(true))
 			})
-			ui.Text("Lite IME v"+AppVersion).Style(
+			ui.Text("Lite IME v"+st.VersionText()).Style(
 				s.Font(tokens.DefaultMonoFont), s.FontSize(10.5), s.TextColor(d.Text4),
 				s.Padding(0, 8), s.SingleLine(true),
 			)
@@ -716,7 +716,7 @@ func viewTabDict(st *State, d tokens.Tokens, lang string) {
 	settingsSection(d, i18n.T("Privacy & About"), func() {
 		components.SettingRow(d, i18n.T("100% offline & zero telemetry"), i18n.T("All typing, user words, and preferences stay local. No cloud dictionary, no tracking, no ads."), nil)
 		components.InsetDivider(d)
-		components.SettingRow(d, i18n.T("Version & logs"), "Lite IME v"+AppVersion, func() {
+		components.SettingRow(d, i18n.T("Version & logs"), "Lite IME v"+st.VersionText(), func() {
 			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 				components.ActionButton(d, components.ButtonSecondary, "settings-open-log", i18n.T("View log file"), "file-text").
 					OnClick(func() {
