@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.18] - 2027-01-02
+
+### Changed
+- Candidate window 「清语」(Fresh) theme refined to the preferred WeChat-inspired look: selected candidate uses a solid WeChat-green pill with crisp white text (`#009D68` light / `#00A86F` dark), tighter padding/radius/spacing and no trailing dot after candidate numbers; 「经典」(Classic) and 「素墨」(Mono) are unchanged.
+
+### Notes
+- Verified with local `go vet`, `mygo vet`, full tests and Windows build; CI packages and publishes the Windows build.
+
 ## [0.3.17] - 2027-01-02
 
 ### Added
