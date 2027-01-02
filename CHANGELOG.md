@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.17] - 2027-01-02
+
+### Added
+- Candidate window themes: 「清语」(Fresh, WeChat Input Method-inspired rounded card with soft green selection), 「经典」(Classic) and 「素墨」(Mono), with live preview in Settings. One shared theme registry drives the native Windows popup, fallback view and Settings preview.
+- Appearance personalization: app accent color and interface font pickers alongside light/dark/system mode.
+- Redesigned Settings into seven grouped pages (Pinyin & Keys, Candidates, Voice Input, Personal Dictionary, General, Appearance, About & Updates) with cross-page search (synonyms and result jump), per-item/page reset with guarded undo, and voice-model download progress/retry.
+- Voice privacy controls under Settings → Voice Input: 「识别后同时复制到剪贴板」 is now opt-in and off by default.
+
+### Changed
+- Voice model download now shows a progress bar and an inline error with retry; the Voice input switch is disabled until the offline model is installed.
+- Voice privacy: successful dictation no longer saves `voice-last.wav` or writes recognized text to logs (only host and character count); clipboard copy happens only when enabled.
+- Reset-page undo is ignored if newer edits were made after the reset, preventing stale restores from overwriting them.
+
+### Notes
+- Verified with `go vet ./...`, `go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.15 vet .`, full unit tests and Windows/macOS/Linux builds; Windows real-device tray/popup rendering still awaits manual verification.
+
 ## [0.3.16] - 2027-01-02
 
 ### Fixed
