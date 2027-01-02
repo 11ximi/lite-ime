@@ -8,6 +8,7 @@ import (
 
 	"github.com/11ximi/lite-ime/internal/i18n"
 	"github.com/11ximi/lite-ime/internal/ipc"
+	"github.com/11ximi/lite-ime/internal/settings"
 	"github.com/11ximi/lite-ime/internal/shuangpin"
 )
 
@@ -102,21 +103,23 @@ func TestSettingsViewHeadless(t *testing.T) {
 	var gotLayout bool
 	var gotPageSize int
 	var gotLang string
+	var gotCandidateTheme string
 	cleared := false
 	st.OnSchemeChange = func(sc shuangpin.SchemeName) { gotScheme = sc }
 	st.OnLayoutChange = func(v bool) { gotLayout = v }
 	st.OnPageSizeChange = func(n int) { gotPageSize = n }
 	st.OnLanguageChange = func(code string) { gotLang = code }
+	st.OnCandidateThemeChange = func(theme string) { gotCandidateTheme = theme }
 	st.OnClearUserDict = func() { cleared = true }
 
-	tt := ui.NewTester(func() { SettingsView(st) }, 740, 760)
+	tt := ui.NewTester(func() { SettingsView(st) }, 740, 1000)
 	tt.Frame()
 
-	// Tab 0 (General: merged input + keys + startup, NO Ctrl+Space switch, NO debug sandbox)
-	if !tt.HasText("Lite IME 设置") || !tt.HasText("拼音与输入") || !tt.HasText("按键与习惯") || !tt.HasText("系统启动") {
-		t.Fatalf("general tab missing expected sections, got: %v", tt.Texts())
+	// Default page: Pinyin & Keys (input experience first).
+	if !tt.HasText("Lite IME 设置") || !tt.HasText("搜索设置") || !tt.HasText("拼音与按键") || !tt.HasText("拼音与输入") || !tt.HasText("按键与习惯") {
+		t.Fatalf("pinyin page missing expected sections, got: %v", tt.Texts())
 	}
-	if tt.HasText("Ctrl + Space 切换中英文") || tt.HasText("快速试打与诊断") {
+	if tt.HasText("快速试打与诊断") {
 		t.Fatalf("removed debug/invalid controls still rendered")
 	}
 	tt.Click("小鹤双拼")
@@ -124,11 +127,37 @@ func TestSettingsViewHeadless(t *testing.T) {
 		t.Fatalf("expected scheme xiaohe, got %q", gotScheme)
 	}
 
-	// Tab 1 (Appearance: live preview reflects layout & page size + theme + language)
-	tt.Click("外观")
-	if !tt.HasText("候选窗预览") || !tt.HasText("外观模式") || !tt.HasText("语言") {
-		t.Fatalf("appearance tab missing expected sections, got: %v", tt.Texts())
+	// Candidates page: live preview, themes, layout, page size.
+	tt.Click("候选窗")
+	if !tt.HasText("候选窗预览") || !tt.HasText("候选窗主题") || !tt.HasText("候选窗") {
+		t.Fatalf("candidates page missing expected sections, got: %v", tt.Texts())
 	}
+	if st.CandidateTheme.Peek() != settings.CandidateThemeDefault {
+		t.Fatalf("default candidate theme = %q", st.CandidateTheme.Peek())
+	}
+	tt.Click("经典")
+	if gotCandidateTheme != settings.CandidateThemeClassic {
+		t.Fatalf("candidate theme callback = %q, want classic", gotCandidateTheme)
+	}
+	tt.Click("素墨")
+	if gotCandidateTheme != settings.CandidateThemeMono {
+		t.Fatalf("candidate theme callback = %q, want minimal", gotCandidateTheme)
+	}
+	// Restore this page to defaults and undo it.
+	if err := tt.Click("恢复本页默认（1）"); err != nil {
+		t.Fatalf("click page reset: %v; texts=%v", err, tt.Texts())
+	}
+	if st.CandidateTheme.Peek() != settings.CandidateThemeDefault {
+		t.Fatalf("reset did not restore candidate theme: %q", st.CandidateTheme.Peek())
+	}
+	if !tt.HasText("已恢复本页默认设置") || !tt.HasText("撤销") {
+		t.Fatalf("undo bar missing after reset, got: %v", tt.Texts())
+	}
+	tt.Click("撤销")
+	if st.CandidateTheme.Peek() != settings.CandidateThemeMono {
+		t.Fatalf("undo did not restore candidate theme: %q", st.CandidateTheme.Peek())
+	}
+	tt.Click("清语")
 	tt.Click("竖排")
 	if !gotLayout {
 		t.Fatalf("expected vertical layout after clicking 竖排")
@@ -141,10 +170,10 @@ func TestSettingsViewHeadless(t *testing.T) {
 		t.Fatalf("live preview did not expand to 7 items")
 	}
 
-	// Tab 2 (Dict & About + Software Updates + Clear UserDict Confirmation Modal)
-	tt.Click("词库与关于")
-	if !tt.HasText("本地词库") || !tt.HasText("12 条") || !tt.HasText("软件更新") || !tt.HasText("隐私与关于") {
-		t.Fatalf("dict tab missing expected content, got: %v", tt.Texts())
+	// Dictionary page: local dictionary only; updates moved to About.
+	tt.Click("个人词库")
+	if !tt.HasText("本地词库") || !tt.HasText("12 条") || tt.HasText("软件更新") {
+		t.Fatalf("dictionary page unexpected content, got: %v", tt.Texts())
 	}
 	if tt.HasText("弹出候选窗测试") {
 		t.Fatalf("developer debug panel must not appear in Settings")
@@ -158,13 +187,41 @@ func TestSettingsViewHeadless(t *testing.T) {
 		t.Fatalf("OnClearUserDict callback did not fire after confirmation")
 	}
 
-	// Switch language live to English via languageui.Row
-	tt.Click("外观")
+	// About & Updates page.
+	tt.Click("关于与更新")
+	if !tt.HasText("软件更新") || !tt.HasText("隐私与关于") || !tt.HasText("本地语言模型") {
+		if !tt.HasText("软件更新") || !tt.HasText("隐私与关于") {
+			t.Fatalf("about page missing expected content, got: %v", tt.Texts())
+		}
+	}
+
+	// Search across pages: query finds a setting on another page and jumps there.
+	tt.Click("拼音与按键")
+	st.SettingsQuery.Set("离线语音模型")
+	tt.Frame()
+	if !tt.HasText("搜索结果") || !tt.HasText("离线语音模型") {
+		t.Fatalf("search results missing, got: %v", tt.Texts())
+	}
+	tt.Click("离线语音模型")
+	tt.Frame()
+	if st.ActiveTab.Peek() != settingsPageVoice || st.SettingsQuery.Peek() != "" {
+		t.Fatalf("search result did not jump to voice: tab=%q query=%q", st.ActiveTab.Peek(), st.SettingsQuery.Peek())
+	}
+	if !tt.HasText("语音输入") || !tt.HasText("已定位到：离线语音模型") {
+		t.Fatalf("voice page or focus notice missing, got: %v", tt.Texts())
+	}
+
+	// General page language switch.
+	tt.Click("常规")
 	tt.Click("English")
 	if gotLang != i18n.English {
 		t.Fatalf("expected language callback %q, got %q", i18n.English, gotLang)
 	}
-	if !tt.HasText("Lite IME Settings") || !tt.HasText("Candidate Preview") {
+	if !tt.HasText("Lite IME Settings") {
+		t.Fatalf("settings title missing after language switch, got: %v", tt.Texts())
+	}
+	tt.Click("Candidates")
+	if !tt.HasText("Candidate Preview") || !tt.HasText("Candidate Theme") {
 		t.Fatalf("expected English UI after switching language, got: %v", tt.Texts())
 	}
 

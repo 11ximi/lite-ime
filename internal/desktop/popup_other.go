@@ -11,10 +11,10 @@ type NativeCandidatePopup struct {
 	OnNextPage        func()
 }
 
-func NewNativeCandidatePopup(vertical bool, fontIdx int, theme string) *NativeCandidatePopup {
+func NewNativeCandidatePopup(vertical bool, fontIdx int, theme, style string) *NativeCandidatePopup {
 	return nil
 }
 
-func (p *NativeCandidatePopup) SetStyle(vertical bool, fontIdx int, theme string) {}
-func (p *NativeCandidatePopup) ApplySnapshot(snap ipc.UISnapshot)                 {}
-func (p *NativeCandidatePopup) Close()                                            {}
+func (p *NativeCandidatePopup) SetStyle(vertical bool, fontIdx int, theme, style string) {}
+func (p *NativeCandidatePopup) ApplySnapshot(snap ipc.UISnapshot)                        {}
+func (p *NativeCandidatePopup) Close()                                                   {}
