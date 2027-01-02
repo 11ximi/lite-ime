@@ -93,6 +93,7 @@ var zhCN = map[string]string{
 	"Use English punctuation":   "切换到英文标点",
 	"Use Chinese punctuation":   "切换到中文标点",
 	"Preferences":               "偏好设置",
+	"Show window":               "显示窗口",
 	"Quit":                      "退出",
 	"Quit Lite IME":             "退出 Lite IME",
 

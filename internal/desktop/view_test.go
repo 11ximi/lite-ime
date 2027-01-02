@@ -208,15 +208,18 @@ func TestTrayPanelHeadless(t *testing.T) {
 	}), 280, 260)
 	tt.Frame()
 
-	if !tt.HasText("偏好设置") || !tt.HasText("退出") {
+	if !tt.HasText("显示窗口") || !tt.HasText("退出") {
 		t.Fatalf("tray panel missing expected items, got: %v", tt.Texts())
+	}
+	if tt.HasText("偏好设置") {
+		t.Fatalf("tray panel should keep a single Show window entry, got: %v", tt.Texts())
 	}
 	if tt.HasText("切换到英文模式") || tt.HasText("切换到英文标点") {
 		t.Fatalf("tray panel should not show mode/punctuation rows, got: %v", tt.Texts())
 	}
-	tt.Click("偏好设置")
+	tt.Click("显示窗口")
 	if !openedSettings {
-		t.Fatalf("tray open-settings did not fire")
+		t.Fatalf("tray show-window did not fire")
 	}
 	tt.Click("退出")
 	if !quit {

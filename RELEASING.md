@@ -69,7 +69,7 @@ make gate                          # 精度门禁
 本地生成签名更新归档时需要私钥环境变量或密钥文件：
 
 ```sh
-MYGO_UPDATER_PRIVATE_KEY_FILE=/home/suyu/lite-ime-release-signing/mygo-update.key \
+MYGO_UPDATER_PRIVATE_KEY_FILE=/home/suyu/lite-release-signing/lite-ime/mygo-update.key \
   make build-windows
 ```
 
