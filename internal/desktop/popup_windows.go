@@ -1043,7 +1043,7 @@ func (p *NativeCandidatePopup) renderAndCommit(hwnd uintptr) {
 			if i >= 9 {
 				break
 			}
-			numStr := fmt.Sprintf("%d.", i+1)
+			numStr := fmt.Sprintf("%d%s", i+1, spec.NumberSuffix)
 			pSelectObject.Call(memDC, p.fontNum)
 			nw, _ := measureUTF16(memDC, numStr)
 			if i == snap.Highlight {

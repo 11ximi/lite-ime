@@ -199,7 +199,7 @@ func renderStaticCandidateSlots(st *State, vertical bool, spec candidateThemeSpe
 						}),
 					)
 				}
-				ui.Text(fmt.Sprintf("%d", slot+1)).Style(
+				ui.Text(fmt.Sprintf("%d%s", slot+1, spec.NumberSuffix)).Style(
 					s.FontSize(func() float32 { return max(11, CandidateFontPx(st.FontSizeIdx.Get())-2.5) }),
 					s.FontWeight(s.Medium),
 					s.NoShrink(true),

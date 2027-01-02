@@ -83,7 +83,7 @@ var zhCN = map[string]string{
 	"Candidate theme":   "候选窗主题",
 	"Choose a candidate window theme. It only changes the candidate card; the app theme stays under Appearance mode.": "选择候选窗的配色与形态，仅影响候选卡片；应用界面主题仍由下方「外观模式」控制。",
 	"Fresh": "清语",
-	"Inspired by WeChat Input Method: soft rounded card, generous spacing and a gentle green selection.": "微信输入法风格的轻盈圆角、舒展留白与柔和绿色选中态。",
+	"Inspired by WeChat Input Method: a vivid green selection pill, compact spacing and crisp white text.": "微信输入法风格：醒目的微信绿选中胶囊、紧凑间距与清晰白字。",
 	"Classic": "经典",
 	"Lite IME's original blue-accent card with a slim indicator bar.": "Lite IME 原有的蓝色强调卡片与细指示条。",
 	"Mono": "素墨",

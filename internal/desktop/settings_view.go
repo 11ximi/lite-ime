@@ -467,7 +467,7 @@ func renderLiveCandidatePreview(st *State, d tokens.Tokens) {
 							}),
 						)
 					}
-					ui.Text(fmt.Sprintf("%d", idx+1)).Style(
+					ui.Text(fmt.Sprintf("%d%s", idx+1, spec.NumberSuffix)).Style(
 						s.FontSize(func() float32 { return max(11, CandidateFontPx(st.FontSizeIdx.Get())-2.5) }),
 						s.FontWeight(s.Medium), s.TextColor(func() s.Color {
 							if active {
