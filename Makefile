@@ -1,7 +1,7 @@
 .PHONY: check fmt hooks race model build build-windows build-tsf installer package-win build-e2e build-windows-e2e icon test vet bench gate gate-dev gate-update gate-learning rank-dev explain hard-eval hard-eval-v5 add-abbrev-model cli train train-v6 gate-v6 train-v8 gate-v8 gate-v10 clean
 
 GO := CGO_ENABLED=0 go
-VERSION ?= 0.3.19
+VERSION ?= 0.3.20
 MODEL ?= data/lite-ime-v10.lm
 BASELINE ?= benchmarks/baseline.json
 DEPLOY_DIR ?= /mnt/d/YiXiMi
