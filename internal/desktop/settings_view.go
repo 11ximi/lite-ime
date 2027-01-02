@@ -2,16 +2,13 @@ package desktop
 
 import (
 	"fmt"
+	"strings"
 
 	kittheme "github.com/11ximi/lite-kit/theme"
-	"github.com/11ximi/lite-ui/appearanceui"
 	"github.com/11ximi/lite-ui/components"
 	"github.com/11ximi/lite-ui/icons"
-	"github.com/11ximi/lite-ui/languageui"
 	"github.com/11ximi/lite-ui/motion"
-	"github.com/11ximi/lite-ui/startupui"
 	"github.com/11ximi/lite-ui/tokens"
-	"github.com/11ximi/lite-ui/updateui"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -20,12 +17,12 @@ import (
 
 // Tokens computes the Lite-family Arc design tokens for the current theme mode.
 func (st *State) Tokens(sysDark bool) tokens.Tokens {
-	return tokens.ForMode(st.ThemeMode.Peek(), sysDark, "")
+	return tokens.ForMode(st.ThemeMode.Peek(), sysDark, st.AccentColor.Peek())
 }
 
 // UIFontStack returns the standard Lite-family interface font stack.
 func (st *State) UIFontStack() string {
-	return kittheme.AlwaysFallbackUIFontStack("")
+	return kittheme.AlwaysFallbackUIFontStack(st.FontFamily.Peek())
 }
 
 // SettingsView mounts Lite IME's clean Lite-family Settings window:
@@ -39,6 +36,14 @@ func SettingsView(st *State) {
 	ui.Shortcut(0, ui.KeyEscape, func() {
 		if st.ConfirmClearOpen.Peek() {
 			st.ConfirmClearOpen.Set(false)
+			return
+		}
+		if strings.TrimSpace(st.SettingsQuery.Peek()) != "" {
+			st.SettingsQuery.Set("")
+			return
+		}
+		if st.SettingsFocus.Peek() != "" {
+			st.SettingsFocus.Set("")
 			return
 		}
 		if st.OnCloseSettings != nil {
@@ -65,6 +70,21 @@ func SettingsView(st *State) {
 	ui.Watch(func() int { return st.FontSizeIdx.Get() }, func(idx, prev int) {
 		if idx != prev && st.OnFontSizeChange != nil {
 			st.OnFontSizeChange(idx)
+		}
+	})
+	ui.Watch(func() string { return st.CandidateTheme.Get() }, func(theme, prev string) {
+		if theme != prev && st.OnCandidateThemeChange != nil {
+			st.OnCandidateThemeChange(theme)
+		}
+	})
+	ui.Watch(func() string { return st.AccentColor.Get() }, func(v, prev string) {
+		if v != prev && st.OnAppearanceChange != nil {
+			st.OnAppearanceChange()
+		}
+	})
+	ui.Watch(func() string { return st.FontFamily.Get() }, func(v, prev string) {
+		if v != prev && st.OnAppearanceChange != nil {
+			st.OnAppearanceChange()
 		}
 	})
 	ui.Watch(func() bool { return st.FuzzyOn.Get() }, func(on, prev bool) {
@@ -96,12 +116,19 @@ func SettingsView(st *State) {
 			st.VoiceEnabled.Set(prev)
 		}
 	})
+	ui.Watch(func() bool { return st.VoiceCopyToClipboard.Get() }, func(on, prev bool) {
+		if on != prev && st.OnVoiceClipboardChange != nil {
+			st.OnVoiceClipboardChange(on)
+		}
+	})
 
 	type themeKey struct {
-		mode string
-		dark bool
-		vib  bool
-		lang string
+		mode   string
+		dark   bool
+		vib    bool
+		lang   string
+		accent string
+		font   string
 	}
 
 	ui.DynamicOn(func() themeKey {
@@ -110,13 +137,15 @@ func SettingsView(st *State) {
 			sysDark = st.SystemDark()
 		}
 		return themeKey{
-			mode: st.ThemeMode.Get(),
-			dark: sysDark,
-			vib:  c.Vibrancy().Get(),
-			lang: st.DisplayLang.Get(),
+			mode:   st.ThemeMode.Get(),
+			dark:   sysDark,
+			vib:    c.Vibrancy().Get(),
+			lang:   st.DisplayLang.Get(),
+			accent: st.AccentColor.Get(),
+			font:   st.FontFamily.Get(),
 		}
 	}, func(k themeKey) {
-		d := tokens.ForMode(k.mode, k.dark, "")
+		d := tokens.ForMode(k.mode, k.dark, k.accent)
 		tokens.ApplyTheme(c, d, st.UIFontStack())
 
 		shellBg := func() s.Color {
@@ -170,14 +199,36 @@ func SettingsView(st *State) {
 						})
 					}, nil)
 
-					ui.DynamicOn(func() string { return st.ActiveTab.Get() }, func(tab string) {
-						switch tab {
-						case "appearance":
-							viewTabAppearance(st, d, k.lang)
-						case "dict":
-							viewTabDict(st, d, k.lang)
+					ui.Show(func() bool { return st.CanUndo.Get() }, func() {
+						viewSettingsUndoBar(st, d)
+					}, nil)
+					ui.Show(func() bool { return st.SettingsFocus.Get() != "" }, func() {
+						viewSettingsFocusNotice(st, d)
+					}, nil)
+
+					type contentKey struct{ tab, query string }
+					ui.DynamicOn(func() contentKey {
+						return contentKey{tab: st.ActiveTab.Get(), query: st.SettingsQuery.Get()}
+					}, func(ck contentKey) {
+						if strings.TrimSpace(ck.query) != "" {
+							viewSettingsSearchResults(st, d, ck.query)
+							return
+						}
+						switch ck.tab {
+						case settingsPageCandidates:
+							viewPageCandidates(st, d, k.lang)
+						case settingsPageVoice:
+							viewPageVoice(st, d, k.lang)
+						case settingsPageDict:
+							viewPageDict(st, d, k.lang)
+						case settingsPageGeneral:
+							viewPageGeneral(st, d, k.lang)
+						case settingsPageAppearance:
+							viewPageAppearance(st, d, k.lang)
+						case settingsPageAbout:
+							viewPageAbout(st, d, k.lang)
 						default:
-							viewTabGeneral(st, d, k.lang)
+							viewPagePinyin(st, d, k.lang)
 						}
 					})
 				})
@@ -256,51 +307,63 @@ func viewSettingsSidebar(st *State, d tokens.Tokens) {
 	).Children(func() {
 		viewSettingsTitleBar(d)
 
-		tabs := []struct {
-			id, icon, label string
-		}{
-			{"general", "sliders", i18n.T("General")},
-			{"appearance", "palette", i18n.T("Appearance")},
-			{"dict", "disk", i18n.T("Dictionary & About")},
-		}
-		for _, tab := range tabs {
-			tb := tab
-			active := func() bool { return st.ActiveTab.Get() == tb.id }
-			btn := ui.ButtonBase().Key("settings-tab-"+tb.id).Label(tb.label).AccessSelected(active).Style(
-				s.Width(s.Fill), s.Height(34), s.Padding(0, 10), s.Gap(9),
-				s.Radius(tokens.ControlRadius), s.Align(s.Center), s.Justify(s.Start),
-				s.Background(func() s.Color {
-					if active() {
-						return d.AccentSoft
-					}
-					return s.Transparent
-				}),
-				s.TextColor(func() s.Color {
-					if active() {
-						return d.Accent
-					}
-					return d.Text2
-				}),
-				s.Hover(s.Background(d.HoverSidebar), s.TextColor(d.Text)),
-				motion.HoverOutTransition(),
-			).OnClick(func() {
-				st.ActiveTab.Set(tb.id)
-			})
-			btn.Children(func() {
-				if svg := icons.Get(tb.icon); svg != nil {
-					ui.Icon(svg).Style(s.FontSize(tokens.IconSm), s.NoShrink(true))
-				}
-				ui.Text(tb.label).Style(
-					s.FontSize(tokens.Scaled(tokens.BodySize)), s.SingleLine(true),
-					s.FontWeight(func() s.Weight {
+		ui.SearchField(st.SettingsQuery).Key("settings-search").
+			Label(i18n.T("Search settings")).
+			Placeholder(i18n.T("Search settings…")).
+			Style(s.Width(s.Fill), s.NoShrink(true), s.FontSize(tokens.Scaled(tokens.MetaSize)))
+
+		tabs := settingsNavigation()
+		inputTabs := tabs[:4]
+		appTabs := tabs[4:]
+		group := func(title string, items []settingsTab) {
+			ui.Text(title).Style(
+				s.FontSize(11), s.FontWeight(600), s.TextColor(d.Text3),
+				s.Padding(10, 10, 3, 10), s.SingleLine(true),
+			)
+			for _, tab := range items {
+				tb := tab
+				active := func() bool { return st.ActiveTab.Get() == tb.id && strings.TrimSpace(st.SettingsQuery.Get()) == "" }
+				btn := ui.ButtonBase().Key("settings-tab-"+tb.id).Label(tb.label).AccessSelected(active).Style(
+					s.Width(s.Fill), s.Height(32), s.Padding(0, 10), s.Gap(9),
+					s.Radius(tokens.ControlRadius), s.Align(s.Center), s.Justify(s.Start),
+					s.Background(func() s.Color {
 						if active() {
-							return 600
+							return d.AccentSoft
 						}
-						return 500
+						return s.Transparent
 					}),
-				)
-			})
+					s.TextColor(func() s.Color {
+						if active() {
+							return d.Accent
+						}
+						return d.Text2
+					}),
+					s.Hover(s.Background(d.HoverSidebar), s.TextColor(d.Text)),
+					motion.HoverOutTransition(),
+				).OnClick(func() {
+					st.SettingsQuery.Set("")
+					st.SettingsFocus.Set("")
+					st.ClearUndo()
+					st.ActiveTab.Set(tb.id)
+				})
+				btn.Children(func() {
+					if svg := icons.Get(tb.icon); svg != nil {
+						ui.Icon(svg).Style(s.FontSize(tokens.IconSm), s.NoShrink(true))
+					}
+					ui.Text(tb.label).Style(
+						s.FontSize(tokens.Scaled(tokens.BodySize)), s.SingleLine(true),
+						s.FontWeight(func() s.Weight {
+							if active() {
+								return 600
+							}
+							return 500
+						}),
+					)
+				})
+			}
 		}
+		group(i18n.T("Input experience"), inputTabs)
+		group(i18n.T("App settings"), appTabs)
 
 		ui.Spacer()
 
@@ -344,207 +407,20 @@ func settingsSection(d tokens.Tokens, heading string, content func()) {
 	})
 }
 
-func viewTabGeneral(st *State, d tokens.Tokens, lang string) {
-	// Concise usage hint (accurate to Win11 behavior: Win+Space / Shift / Ctrl+.)
-	ui.Row().Key("general-hint").Style(
-		s.Width(s.Fill), s.Padding(9, 12), s.Gap(8), s.Align(s.Center),
-		s.Radius(tokens.CardRadius), s.Background(d.AccentSoft),
-		s.BorderWidth(1), s.BorderColor(d.Accent.Alpha(0.22)), s.NoShrink(true),
-	).Children(func() {
-		if svg := icons.Get("info"); svg != nil {
-			ui.Icon(svg).Style(s.FontSize(tokens.IconSm), s.TextColor(d.Accent), s.NoShrink(true))
-		}
-		ui.Text(i18n.T("Press Win + Space to switch to Lite IME, tap Shift to toggle Chinese/English, and Ctrl + . to toggle punctuation.")).Style(
-			s.FontSize(tokens.Scaled(tokens.MetaSize)), s.TextColor(d.Text), s.LineHeight(1.35),
-		)
-	})
-
-	// Section 1: Pinyin & Input
-	settingsSection(d, i18n.T("Pinyin & Input"), func() {
-		components.SettingRow(d, i18n.T("Pinyin scheme"), i18n.T("Supports Full Pinyin and popular Shuangpin layouts."), func() {
-			ui.Segmented(st.SchemeIdx, i18n.T("Full Pinyin"), i18n.T("Xiaohe"), i18n.T("ZRM"), i18n.T("Microsoft")).
-				Key("settings-scheme").Label(i18n.T("Pinyin scheme")).
-				Style(s.FontSize(tokens.Scaled(tokens.MetaSize)), s.NoShrink(true))
-		})
-		components.InsetDivider(d)
-		components.SettingRow(d, i18n.T("Fuzzy Pinyin"), i18n.T("Match z/zh, c/ch, s/sh, an/ang, en/eng, and in/ing automatically."), func() {
-			ui.Switch(st.FuzzyOn, "").Key("settings-fuzzy").Label(i18n.T("Fuzzy Pinyin")).Style(s.NoShrink(true))
-		})
-	})
-
-	// Section 2: Keys & Behavior
-	settingsSection(d, i18n.T("Keys & Behavior"), func() {
-		components.SettingRow(d, i18n.T("Comma / Period paging"), i18n.T("Use , / . to flip candidate pages while composing (alongside - / =)."), func() {
-			ui.Switch(st.CommaPeriodPage, "").Key("settings-comma-page").Label(i18n.T("Comma / Period paging")).Style(s.NoShrink(true))
-		})
-		components.InsetDivider(d)
-		components.SettingRow(d, i18n.T("English punctuation in Chinese mode"), i18n.T("Type half-width ASCII punctuation; toggle anytime with Ctrl + ."), func() {
-			ui.Switch(st.EnglishPunct, "").Key("settings-en-punct").Label(i18n.T("English punctuation in Chinese mode")).Style(s.NoShrink(true))
-		})
-		components.InsetDivider(d)
-		components.SettingRow(d, i18n.T("Remember mode per app"), i18n.T("Keep English in terminals or editors while restoring Chinese in chat apps."), func() {
-			ui.Switch(st.AppAwareMode, "").Key("settings-app-aware").Label(i18n.T("Remember mode per app")).Style(s.NoShrink(true))
-		})
-	})
-
-	// Section 3: Startup (shared lite-ui/startupui)
-	settingsSection(d, i18n.T("Startup"), func() {
-		startupui.Rows(startupui.Config{
-			Tokens:  d,
-			Lang:    lang,
-			Enabled: func() bool { return st.LaunchAtStartup.Peek() },
-			Silent:  func() bool { return st.StartMinimized.Peek() },
-			Watch:   func() uint64 { return st.SettingsRev.Get() },
-			OnChange: func(enabled, silent bool) error {
-				if st.OnStartupChange != nil {
-					if err := st.OnStartupChange(enabled, silent); err != nil {
-						return err
-					}
-				}
-				st.LaunchAtStartup.Set(enabled)
-				st.StartMinimized.Set(enabled && silent)
-				return nil
-			},
-			OnError: func(err error) {
-				st.ShowToast(i18n.Tf("Failed to update startup setting: %s", err.Error()), true)
-			},
-		})
-	})
-
-	// Section 4: Voice Input (optional offline speech model + ASR engine)
-	settingsSection(d, i18n.T("Voice Input"), func() {
-		components.SettingRow(d, i18n.T("Voice input"), i18n.T("Toggle recording from the tray or with the hotkey below; recognized text is typed straight into the active app."), func() {
-			ui.Switch(st.VoiceEnabled, "").Key("settings-voice-enabled").Label(i18n.T("Voice input")).Style(s.NoShrink(true))
-		})
-		components.InsetDivider(d)
-		components.SettingRow(d, i18n.T("Voice hotkey"), i18n.T("Press once to start, press again to stop."), func() {
-			ui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.Dynamic(func() {
-					if st.VoiceHotkeyCapturing.Get() {
-						ui.Text(i18n.T("Press keys… Esc to cancel")).Style(
-							s.FontSize(tokens.Scaled(tokens.MetaSize)), s.TextColor(d.Text2),
-						)
-						return
-					}
-					for _, key := range voiceHotkeyKeycaps(st.VoiceHotkey.Get()) {
-						ui.Text(key).Style(
-							s.FontSize(tokens.Scaled(tokens.MetaSize)), s.FontWeight(600), s.TextColor(d.Text),
-							s.Background(d.ControlBg), s.BorderWidth(1), s.BorderColor(d.Line3),
-							s.Radius(6), s.Padding(3, 8), s.NoShrink(true),
-						)
-					}
-				})
-				components.ActionButton(d, components.ButtonSecondary, "settings-voice-hotkey", i18n.T("Change"), "edit").
-					OnClick(func() {
-						if st.OnVoiceHotkeyCapture != nil {
-							st.OnVoiceHotkeyCapture()
-						}
-					})
-			})
-		})
-		components.InsetDivider(d)
-		components.SettingRow(d, i18n.T("Offline speech model"), i18n.T("Download the offline speech model (~113 MB) once; recognition runs fully offline."), func() {
-			ui.Dynamic(func() {
-				if st.VoiceDownloading.Get() {
-					ui.Text(st.VoiceStatus).Style(
-						s.FontSize(tokens.Scaled(tokens.MetaSize)), s.FontFeatures("tnum"), s.TextColor(d.Text2),
-					)
-					return
-				}
-				if st.VoiceReady.Get() {
-					ui.Text(st.VoiceStatus.Get()).Style(
-						s.FontSize(tokens.Scaled(tokens.MetaSize)), s.FontFeatures("tnum"), s.TextColor(d.Text2),
-					)
-					return
-				}
-				components.ActionButton(d, components.ButtonPrimary, "settings-voice-download", i18n.T("Download voice model"), "download").
-					OnClick(func() {
-						if st.OnVoiceDownload != nil {
-							st.OnVoiceDownload()
-						}
-					})
-			})
-		})
-	})
-}
-
-func viewTabAppearance(st *State, d tokens.Tokens, lang string) {
-	// Live Candidate Preview Card synced with Direction + PageSize + FontSize + Theme
-	settingsSection(d, i18n.T("Candidate Preview"), func() {
-		ui.Column().Key("appearance-preview").Style(
-			s.Width(s.Fill), s.Padding(16, 14), s.Align(s.Center), s.Justify(s.Center),
-		).Children(func() {
-			renderLiveCandidatePreview(st, d)
-		})
-	})
-
-	// Section 1: Candidate Window
-	settingsSection(d, i18n.T("Candidate Window"), func() {
-		components.SettingRow(d, i18n.T("Layout"), i18n.T("Horizontal is compact; vertical fits more candidates cleanly."), func() {
-			ui.Segmented(st.LayoutIdx, i18n.T("Horizontal"), i18n.T("Vertical")).
-				Key("settings-layout").Label(i18n.T("Layout")).
-				Style(s.FontSize(tokens.Scaled(tokens.MetaSize)), s.NoShrink(true))
-		})
-		components.InsetDivider(d)
-		components.SettingRow(d, i18n.T("Candidates per page"), i18n.T("5 works best horizontally; 7 or 9 fits vertical layout."), func() {
-			ui.Segmented(st.PageSizeIdx, "5", "7", "9").
-				Key("settings-pagesize").Label(i18n.T("Candidates per page")).
-				Style(s.FontSize(tokens.Scaled(tokens.MetaSize)), s.NoShrink(true))
-		})
-		components.InsetDivider(d)
-		components.SettingRow(d, i18n.T("Font size"), i18n.T("Adjust candidate reading size."), func() {
-			ui.Segmented(st.FontSizeIdx, i18n.T("Small"), i18n.T("Medium"), i18n.T("Large")).
-				Key("settings-fontsize").Label(i18n.T("Font size")).
-				Style(s.FontSize(tokens.Scaled(tokens.MetaSize)), s.NoShrink(true))
-		})
-	})
-
-	// Section 2: Theme & Language (shared lite-ui/appearanceui + lite-ui/languageui)
-	settingsSection(d, i18n.T("Theme & Language"), func() {
-		appearanceui.ThemeModeRow(appearanceui.ThemeModeConfig{
-			Tokens:  d,
-			Lang:    lang,
-			Current: func() string { return st.ThemeMode.Peek() },
-			Watch:   func() uint64 { return st.SettingsRev.Get() },
-			OnChange: func(mode string) {
-				st.ThemeMode.Set(mode)
-				if st.OnThemeChange != nil {
-					st.OnThemeChange(mode)
-				}
-			},
-		})
-		components.InsetDivider(d)
-		languageui.Row(languageui.Config{
-			Tokens:        d,
-			Lang:          lang,
-			IncludeSystem: true,
-			Current:       func() string { return st.Language.Peek() },
-			Watch:         func() uint64 { return st.SettingsRev.Get() },
-			OnChange: func(code string) {
-				st.Language.Set(code)
-				resolved := i18n.Resolve(code, st.SystemLanguages)
-				i18n.SetLanguage(resolved)
-				st.DisplayLang.Set(resolved)
-				if st.OnLanguageChange != nil {
-					st.OnLanguageChange(code)
-				}
-			},
-		})
-	})
-}
-
 func renderLiveCandidatePreview(st *State, d tokens.Tokens) {
 	allSamples := []string{"你好", "泥嚎", "你号", "你豪", "你壕", "拟好", "尼浩", "逆号", "霓虹"}
 
 	type previewKey struct {
 		vert  bool
 		count int
+		style string
 	}
 
 	ui.DynamicOn(func() previewKey {
 		return previewKey{
 			vert:  st.LayoutIdx.Get() == 1,
 			count: PageSizeFromIndex(st.PageSizeIdx.Get()),
+			style: st.CandidateTheme.Get(),
 		}
 	}, func(pk previewKey) {
 		n := pk.count
@@ -552,179 +428,86 @@ func renderLiveCandidatePreview(st *State, d tokens.Tokens) {
 			n = len(allSamples)
 		}
 		shown := allSamples[:n]
+		spec := candidateThemeFor(pk.style)
+		pal := spec.palette(d.Dark)
+		cardBg, border := pal.CardBg.styleColor(), pal.Border.styleColor()
+		textCol, mutedCol, activeCol := pal.Text.styleColor(), pal.TextMuted.styleColor(), pal.TextActive.styleColor()
+		activeBg, hoverBg := pal.ActiveBg.styleColor(), pal.HoverBg.styleColor()
+		barCol := pal.AccentBar.styleColor()
+		itemRadius := float32(spec.PillRadius)
+		itemPadY, itemPadR, itemPadL := float32(spec.ItemPadY), float32(spec.ItemPadR), float32(spec.ItemPadL)
+		numGap := float32(spec.NumGap)
 
 		ui.Column().Style(
-			s.Padding(5, 6), s.Gap(2), s.Radius(9),
-			s.Background(d.Canvas),
-			s.BorderWidth(1), s.BorderColor(d.Line2),
-			s.Shadow(s.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: -2, Color: s.RGBA(0, 0, 0, 0.22)}),
+			s.Padding(float32(spec.PadY), float32(spec.PadX)), s.Gap(float32(spec.ItemGap)), s.Radius(float32(spec.Radius)),
+			s.Background(cardBg),
+			s.BorderWidth(1), s.BorderColor(border),
+			s.Shadow(s.BoxShadow{X: 0, Y: 4, Blur: float32(spec.ShadowBlur + 4), Spread: -2, Color: s.RGBA(0, 0, 0, 0.20)}),
 		).Children(func() {
 			renderItem := func(idx int, word string) {
-				bg := s.Transparent
-				tc := d.Text
-				nc := d.Text3
-				if idx == 0 {
-					bg = d.HoverSidebar
-					nc = d.Text
+				active := idx == 0
+				rowStyle := s.Of(
+					s.Padding(itemPadY, itemPadR, itemPadY, itemPadL), s.Gap(numGap), s.Radius(itemRadius),
+					s.Background(s.Transparent), s.Align(s.Center), s.NoShrink(true),
+				)
+				if active {
+					rowStyle = s.Of(rowStyle, s.Background(activeBg))
+				} else {
+					rowStyle = s.Of(rowStyle, s.Hover(s.Background(hoverBg)))
 				}
-				ui.Row().Style(
-					s.Padding(4, 9, 4, 6), s.Gap(5), s.Radius(6),
-					s.Background(bg), s.Align(s.Center), s.NoShrink(true),
-				).Children(func() {
-					if idx == 0 {
-						ui.Box().Style(s.Width(3), s.Height(15), s.Radius(2), s.Background(d.Accent), s.NoShrink(true))
+				ui.Row().Style(rowStyle).Children(func() {
+					if spec.AccentBar {
+						ui.Box().Style(
+							s.Width(3), s.Height(15), s.Radius(2), s.NoShrink(true),
+							s.Background(func() s.Color {
+								if active {
+									return barCol
+								}
+								return s.Transparent
+							}),
+						)
 					}
-					ui.Text(fmt.Sprintf("%d.", idx+1)).Style(s.FontSize(13), s.TextColor(nc), s.NoShrink(true))
+					ui.Text(fmt.Sprintf("%d", idx+1)).Style(
+						s.FontSize(func() float32 { return max(11, CandidateFontPx(st.FontSizeIdx.Get())-2.5) }),
+						s.FontWeight(s.Medium), s.TextColor(func() s.Color {
+							if active {
+								return activeCol
+							}
+							return mutedCol
+						}), s.NoShrink(true),
+					)
 					ui.Text(word).Style(
 						s.FontSize(func() float32 { return CandidateFontPx(st.FontSizeIdx.Get()) }),
-						s.TextColor(tc), s.SingleLine(true), s.NoShrink(true),
+						s.FontWeight(func() s.Weight {
+							if active {
+								return s.Medium
+							}
+							return s.Regular
+						}),
+						s.TextColor(func() s.Color {
+							if active {
+								return activeCol
+							}
+							return textCol
+						}),
+						s.SingleLine(true), s.NoShrink(true),
 					)
 				})
 			}
 
 			if pk.vert {
-				ui.Column().Style(s.MinWidth(148), s.Gap(2)).Children(func() {
+				ui.Column().Style(s.MinWidth(148), s.Gap(float32(spec.ItemGap))).Children(func() {
 					for i, w := range shown {
 						renderItem(i, w)
 					}
 				})
 			} else {
-				ui.Row().Style(s.Gap(2), s.Align(s.Center), s.Wrap(true)).Children(func() {
+				ui.Row().Style(s.Gap(float32(spec.ItemGap)), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					for i, w := range shown {
 						renderItem(i, w)
 					}
 				})
 			}
-		})
-	})
-}
-
-func viewTabDict(st *State, d tokens.Tokens, lang string) {
-	// Section 1: Local Dictionary
-	settingsSection(d, i18n.T("Local Dictionary"), func() {
-		components.SettingRow(d, i18n.T("Offline language model"), i18n.T("Offline statistical model with millisecond response and zero cloud dependency."), func() {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.Text(st.ModelSummary).Style(
-					s.FontSize(tokens.Scaled(tokens.MetaSize)), s.FontFeatures("tnum"), s.TextColor(d.Text2),
-				)
-				ui.Show(func() bool { return !st.ModelLoaded.Get() }, func() {
-					components.ActionButton(d, components.ButtonPrimary, "settings-dict-choose-model", i18n.T("Choose model"), "folder").
-						OnClick(func() {
-							if st.OnChooseModel != nil {
-								st.OnChooseModel()
-							}
-						})
-				}, nil)
-			})
-		})
-		components.InsetDivider(d)
-
-		components.SettingRow(d, i18n.T("Learned user dictionary"), i18n.T("Automatically remembers frequent words and phrases; export as TSV to back up."), func() {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.Text(func() string {
-					return i18n.Tf("%d entries", st.UserWords.Get())
-				}).Style(
-					s.FontSize(tokens.Scaled(tokens.MetaSize)), s.FontFeatures("tnum"), s.TextColor(d.Text2),
-				)
-				components.ActionButton(d, components.ButtonSecondary, "settings-export-ud", i18n.T("Export TSV"), "download").
-					OnClick(func() {
-						if st.OnExportUserDict != nil {
-							st.OnExportUserDict()
-						}
-					})
-				components.ActionButton(d, components.ButtonSecondary, "settings-import-ud", i18n.T("Import TSV"), "folder").
-					OnClick(func() {
-						if st.OnImportUserDict != nil {
-							st.OnImportUserDict()
-						}
-					})
-			})
-		})
-		components.InsetDivider(d)
-
-		components.SettingRow(d, i18n.T("Clear user dictionary"), i18n.T("Remove all learned words and reset frequency without touching the base model."), func() {
-			components.ActionButton(d, components.ButtonDestructive, "settings-clear-ud", i18n.T("Clear"), "trash").
-				OnClick(func() {
-					st.ConfirmClearOpen.Set(true)
-				})
-		})
-	})
-
-	// Section 2: Software Updates (shared lite-ui/updateui + lite-kit/updater)
-	settingsSection(d, i18n.T("Software Updates"), func() {
-		ui.Dynamic(func() {
-			var progSig *ui.Signal[float64]
-			var stageSig *ui.Signal[string]
-			if st.Updater != nil {
-				progSig = st.Updater.ProgressSig()
-				stageSig = st.Updater.StageSig()
-			}
-			updateui.Section(updateui.Config{
-				Tokens:      d,
-				Lang:        lang,
-				State:       st.Updater.UIState(st),
-				ProgressSig: progSig,
-				StageSig:    stageSig,
-				OnAutoCheck: func(enabled bool) error {
-					st.AutoCheckUpdates.Set(enabled)
-					if st.Updater != nil {
-						st.Updater.SetAutoCheck(enabled)
-					}
-					if st.OnAutoCheckChange != nil {
-						return st.OnAutoCheckChange(enabled)
-					}
-					return nil
-				},
-				OnAutoInstall: func(enabled bool) error {
-					st.AutoInstallUpdates.Set(enabled)
-					if st.Updater != nil {
-						st.Updater.SetAutoInstall(enabled)
-					}
-					if st.OnAutoInstallChange != nil {
-						return st.OnAutoInstallChange(enabled)
-					}
-					return nil
-				},
-				OnError: func(err error) {
-					st.ShowToast(err.Error(), true)
-				},
-				OnCheck: func() {
-					if st.Updater != nil {
-						st.Updater.CheckManual()
-					}
-				},
-				OnDownload: func() {
-					if st.Updater != nil {
-						st.Updater.Download()
-					}
-				},
-				OnInstall: func(forceNow bool) {
-					if st.Updater != nil {
-						st.Updater.Install(forceNow)
-					}
-				},
-				OnOpenPage: func(url string) {
-					if st.OnOpenURL != nil {
-						st.OnOpenURL(url)
-					}
-				},
-			})
-		})
-	})
-
-	// Section 3: Privacy & About
-	settingsSection(d, i18n.T("Privacy & About"), func() {
-		components.SettingRow(d, i18n.T("100% offline & zero telemetry"), i18n.T("All typing, user words, and preferences stay local. No cloud dictionary, no tracking, no ads."), nil)
-		components.InsetDivider(d)
-		components.SettingRow(d, i18n.T("Version & logs"), "Lite IME v"+st.VersionText(), func() {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				components.ActionButton(d, components.ButtonSecondary, "settings-open-log", i18n.T("View log file"), "file-text").
-					OnClick(func() {
-						if st.OnOpenLogFile != nil {
-							st.OnOpenLogFile()
-						}
-					})
-			})
 		})
 	})
 }

@@ -34,6 +34,7 @@ type NativeCandidatePopup struct {
 	vertical bool
 	fontIdx  int
 	theme    string // "system" | "light" | "dark"
+	style    string // candidate theme id
 
 	// Coalesce rapid updates (e.g. holding Backspace) so Win32 UI thread never renders stale frames
 	updateQueued atomic.Bool
@@ -250,12 +251,13 @@ const (
 	swpShowWindow     = 0x0040
 )
 
-func NewNativeCandidatePopup(vertical bool, fontIdx int, theme string) *NativeCandidatePopup {
+func NewNativeCandidatePopup(vertical bool, fontIdx int, theme, style string) *NativeCandidatePopup {
 	p := &NativeCandidatePopup{
 		ready:      make(chan struct{}),
 		vertical:   vertical,
 		fontIdx:    fontIdx,
 		theme:      theme,
+		style:      style,
 		hoverSlot:  -1,
 		cachedFIdx: -1,
 	}
@@ -276,11 +278,12 @@ func (p *NativeCandidatePopup) postUpdate(hwnd uintptr) {
 	}
 }
 
-func (p *NativeCandidatePopup) SetStyle(vertical bool, fontIdx int, theme string) {
+func (p *NativeCandidatePopup) SetStyle(vertical bool, fontIdx int, theme, style string) {
 	p.mu.Lock()
 	p.vertical = vertical
 	p.fontIdx = fontIdx
 	p.theme = theme
+	p.style = style
 	hwnd := p.hwnd
 	vis := p.visible
 	p.mu.Unlock()
@@ -567,7 +570,8 @@ type popupPalette struct {
 	badgeText  rgbaColor
 }
 
-func (p *NativeCandidatePopup) resolvePalette(theme string) popupPalette {
+func (p *NativeCandidatePopup) resolvePalette(theme, style string) (candidateThemeSpec, popupPalette) {
+	spec := candidateThemeFor(style)
 	dark := false
 	switch theme {
 	case "dark":
@@ -577,30 +581,20 @@ func (p *NativeCandidatePopup) resolvePalette(theme string) popupPalette {
 	default:
 		dark = p.isSystemDarkModeCached()
 	}
-	// Calm Win11 Fluent / Rime Weasel dark & light palettes with crisp cyan-blue indicator bar
-	if dark {
-		return popupPalette{
-			cardBg:     rgbaColor{34, 36, 40, 255},
-			border:     rgbaColor{58, 62, 70, 255},
-			text:       rgbaColor{232, 236, 242, 255},
-			textActive: rgbaColor{255, 255, 255, 255},
-			textMuted:  rgbaColor{164, 172, 184, 255},
-			activeBg:   rgbaColor{50, 54, 62, 255},
-			hoverBg:    rgbaColor{44, 48, 56, 255},
-			accentBar:  rgbaColor{76, 194, 255, 255},
-			badgeText:  rgbaColor{76, 194, 255, 255},
-		}
+	c := spec.palette(dark)
+	conv := func(v candidateColor) rgbaColor {
+		return rgbaColor{R: v.R, G: v.G, B: v.B, A: v.A}
 	}
-	return popupPalette{
-		cardBg:     rgbaColor{255, 255, 255, 255},
-		border:     rgbaColor{220, 225, 234, 255},
-		text:       rgbaColor{28, 32, 38, 255},
-		textActive: rgbaColor{16, 20, 26, 255},
-		textMuted:  rgbaColor{122, 130, 144, 255},
-		activeBg:   rgbaColor{236, 242, 250, 255},
-		hoverBg:    rgbaColor{243, 246, 251, 255},
-		accentBar:  rgbaColor{0, 114, 235, 255},
-		badgeText:  rgbaColor{0, 114, 235, 255},
+	return spec, popupPalette{
+		cardBg:     conv(c.CardBg),
+		border:     conv(c.Border),
+		text:       conv(c.Text),
+		textActive: conv(c.TextActive),
+		textMuted:  conv(c.TextMuted),
+		activeBg:   conv(c.ActiveBg),
+		hoverBg:    conv(c.HoverBg),
+		accentBar:  conv(c.AccentBar),
+		badgeText:  conv(c.BadgeText),
 	}
 }
 
@@ -940,6 +934,7 @@ func (p *NativeCandidatePopup) renderAndCommit(hwnd uintptr) {
 	vertical := p.vertical
 	fontIdx := p.fontIdx
 	theme := p.theme
+	style := p.style
 	hoverSlot := p.hoverSlot
 	wasVisible := p.visible
 	lastCaret := p.lastCaret
@@ -991,7 +986,7 @@ func (p *NativeCandidatePopup) renderAndCommit(hwnd uintptr) {
 	}
 	sc := func(v float64) int32 { return int32(math.Round(v * scale)) }
 
-	pal := p.resolvePalette(theme)
+	spec, pal := p.resolvePalette(theme, style)
 
 	screenDC, _, _ := pGetDC.Call(0)
 	if screenDC == 0 {
@@ -1005,17 +1000,17 @@ func (p *NativeCandidatePopup) renderAndCommit(hwnd uintptr) {
 	}
 	memDC := p.memDC
 
-	margin := sc(7)
-	padX := sc(6)
-	padY := sc(5)
-	itemPadL := sc(10)
-	itemPadR := sc(9)
-	itemPadY := sc(4)
-	itemGap := sc(2)
-	numGap := sc(4)
-	radius := 9.0 * scale
-	pillRadius := 6.0 * scale
-	shadowBlur := 7.0 * scale
+	margin := sc(spec.Margin)
+	padX := sc(spec.PadX)
+	padY := sc(spec.PadY)
+	itemPadL := sc(spec.ItemPadL)
+	itemPadR := sc(spec.ItemPadR)
+	itemPadY := sc(spec.ItemPadY)
+	itemGap := sc(spec.ItemGap)
+	numGap := sc(spec.NumGap)
+	radius := spec.Radius * scale
+	pillRadius := spec.PillRadius * scale
+	shadowBlur := spec.ShadowBlur * scale
 
 	isBadge := !snap.Visible && snap.ModeBadge != ""
 	var cardW, cardH int32
@@ -1145,7 +1140,7 @@ func (p *NativeCandidatePopup) renderAndCommit(hwnd uintptr) {
 		by := margin + (cardH-bh)/2
 		drawTextOpaque(memDC, snap.ModeBadge, winRect{bx, by, bx + bw + 2, by + bh + 2}, pal.badgeText, pix, stride, winH)
 	} else {
-		// 2. Paint Win11/Weasel active highlight + cyan-blue left accent indicator bar
+		// 2. Paint the active candidate pill; classic keeps the slim left indicator bar.
 		barW := sc(3.5)
 		if barW < 3 {
 			barW = 3
@@ -1153,9 +1148,11 @@ func (p *NativeCandidatePopup) renderAndCommit(hwnd uintptr) {
 		for i, r := range candRects {
 			if i == snap.Highlight {
 				paintRoundedPillFast(pix, stride, winW, winH, r, pillRadius, pal.activeBg)
-				barPadY := sc(5)
-				barR := winRect{r.Left + sc(2), r.Top + barPadY, r.Left + sc(2) + barW, r.Bottom - barPadY}
-				paintRoundedPillFast(pix, stride, winW, winH, barR, float64(barW)*0.5, pal.accentBar)
+				if spec.AccentBar {
+					barPadY := sc(5)
+					barR := winRect{r.Left + sc(2), r.Top + barPadY, r.Left + sc(2) + barW, r.Bottom - barPadY}
+					paintRoundedPillFast(pix, stride, winW, winH, barR, float64(barW)*0.5, pal.accentBar)
+				}
 			} else if i == hoverSlot {
 				paintRoundedPillFast(pix, stride, winW, winH, r, pillRadius, pal.hoverBg)
 			}

@@ -431,23 +431,25 @@ func main() {
 	defer cancel()
 
 	var (
-		nativePopup   *desktop.NativeCandidatePopup
-		candWin       *mygo.Window
-		voiceToastWin *mygo.Window
-		settingsWin   *mygo.Window
-		tray          *mygo.Tray
-		trayPanel     *trayui.Controller
-		idleTrimmer   *kitplatform.IdleTrimmer
-		toastMu       sync.Mutex
-		toastTimer    *time.Timer
-		badgeMu       sync.Mutex
-		badgeTimer    *time.Timer
-		cfgMu         sync.RWMutex
-		isVertical    = cfg.Vertical
-		fontIdx       = desktop.IndexFromFontSize(cfg.FontSize)
-		curTheme      = cfg.Theme
-		alive         atomic.Bool
-		quitting      atomic.Bool
+		nativePopup        *desktop.NativeCandidatePopup
+		candWin            *mygo.Window
+		voiceToastWin      *mygo.Window
+		settingsWin        *mygo.Window
+		tray               *mygo.Tray
+		trayPanel          *trayui.Controller
+		idleTrimmer        *kitplatform.IdleTrimmer
+		toastMu            sync.Mutex
+		toastTimer         *time.Timer
+		badgeMu            sync.Mutex
+		badgeTimer         *time.Timer
+		cfgMu              sync.RWMutex
+		isVertical         = cfg.Vertical
+		fontIdx            = desktop.IndexFromFontSize(cfg.FontSize)
+		curTheme           = cfg.Theme
+		curCandidateTheme  = cfg.CandidateTheme
+		voiceCopyClipboard atomic.Bool
+		alive              atomic.Bool
+		quitting           atomic.Bool
 
 		// Non-Windows fallback MyGo popup state
 		winVis           bool
@@ -493,6 +495,8 @@ func main() {
 		st.VoiceStatus.Set(i18n.Tf("Voice model ready (%s)", fmtBytes(voice.PackageSizeBytes)))
 	}
 	st.VoiceEnabled.Set(voiceReady && cfg.VoiceEnabled)
+	st.VoiceCopyToClipboard.Set(cfg.VoiceCopyToClipboard)
+	voiceCopyClipboard.Store(cfg.VoiceCopyToClipboard)
 	voiceHotkey, hkErr := voice.ParseHotkey(cfg.VoiceHotkey)
 	if hkErr != nil {
 		voiceHotkey = voice.DefaultHotkey()
@@ -625,23 +629,16 @@ func main() {
 			showVoiceToast("error", i18n.T("No text field focused"), 3000*time.Millisecond)
 			return
 		}
-		// Successful dictation also replaces the clipboard, so clipboard
-		// managers such as Lite Clip record it as the newest entry.
-		if err := mygo.Clipboard.Write(transfer.TextData(text)); err != nil {
-			log.Printf("lite-ime: voice clipboard copy failed: %v", err)
+		// Optionally replace the clipboard so clipboard managers can record the
+		// transcript. Off by default: recognition only types into the app.
+		if voiceCopyClipboard.Load() {
+			if err := mygo.Clipboard.Write(transfer.TextData(text)); err != nil {
+				log.Printf("lite-ime: voice clipboard copy failed: %v", err)
+			}
 		}
-		log.Printf("lite-ime: voice commit queued hwnd=%#x app=%q text=%q", hwnd, app, text)
+		// Never log the recognized content; only the host and character count.
+		log.Printf("lite-ime: voice commit queued hwnd=%#x app=%q chars=%d", hwnd, app, len([]rune(text)))
 		showVoiceToast("done", i18n.T("Done"), 1400*time.Millisecond)
-	}
-	voiceCtrl.OnAudio = func(samples []float32, sampleRate int) {
-		rms := voice.RMS(samples)
-		dur := float64(len(samples)) / float64(sampleRate)
-		path := filepath.Join(dataDir, "voice-last.wav")
-		if err := voice.WriteWAV16File(path, samples, sampleRate); err != nil {
-			log.Printf("lite-ime: voice capture %.2fs @ %d Hz rms=%.5f (save failed: %v)", dur, sampleRate, rms, err)
-			return
-		}
-		log.Printf("lite-ime: voice capture %.2fs @ %d Hz rms=%.5f -> %s", dur, sampleRate, rms, path)
 	}
 	voiceCtrl.OnError = func(err error) {
 		switch {
@@ -754,6 +751,10 @@ func main() {
 		saveSettings()
 		return nil
 	}
+	st.OnVoiceClipboardChange = func(enabled bool) {
+		voiceCopyClipboard.Store(enabled)
+		saveSettings()
+	}
 	st.OnVoiceDownload = func() {
 		if st.VoiceDownloading.Peek() {
 			return
@@ -761,6 +762,8 @@ func main() {
 		if settingsWin != nil {
 			settingsWin.Update(func() {
 				st.VoiceDownloading.Set(true)
+				st.VoiceDownloadFailed.Set(false)
+				st.VoiceProgress.Set(0)
 				st.VoiceStatus.Set(i18n.T("Downloading…"))
 			})
 		}
@@ -771,6 +774,9 @@ func main() {
 				if settingsWin != nil {
 					settingsWin.Update(func() {
 						st.VoiceStatus.Set(i18n.Tf("Downloading %s / %s…", fmtBytes(done), fmtBytes(total)))
+						if total > 0 {
+							st.VoiceProgress.Set(float64(done) / float64(total))
+						}
 					})
 				}
 			})
@@ -781,8 +787,13 @@ func main() {
 				settingsWin.Update(func() {
 					st.VoiceDownloading.Set(false)
 					st.VoiceReady.Set(err == nil)
+					st.VoiceDownloadFailed.Set(err != nil)
 					if err == nil {
+						st.VoiceProgress.Set(1)
 						st.VoiceStatus.Set(i18n.Tf("Voice model ready (%s)", fmtBytes(voice.PackageSizeBytes)))
+					} else {
+						st.VoiceProgress.Set(-1)
+						st.VoiceStatus.Set(i18n.Tf("Voice model download failed: %s", err.Error()))
 					}
 				})
 			}
@@ -891,6 +902,7 @@ func main() {
 		cfgMu.RLock()
 		vert := isVertical
 		fIdx := fontIdx
+		candStyle := curCandidateTheme
 		cfgMu.RUnlock()
 
 		wantVisible := snap.Visible || snap.ModeBadge != ""
@@ -913,7 +925,7 @@ func main() {
 			Preedit:    snap.Preedit,
 			Candidates: snap.Candidates,
 			ModeBadge:  snap.ModeBadge,
-		}, vert, fIdx, snap.TotalPages > 1)
+		}, vert, fIdx, snap.TotalPages > 1, candStyle)
 
 		targetCanvasW, targetCanvasH := 780, 96
 		if vert {
@@ -1106,10 +1118,11 @@ func main() {
 		isVertical = vert
 		fIdx := fontIdx
 		th := curTheme
+		ct := curCandidateTheme
 		cfgMu.Unlock()
 		mgr.SetVertical(vert)
 		if nativePopup != nil {
-			nativePopup.SetStyle(vert, fIdx, th)
+			nativePopup.SetStyle(vert, fIdx, th, ct)
 		}
 		saveSettings()
 	}
@@ -1122,10 +1135,11 @@ func main() {
 		fontIdx = idx
 		vert := isVertical
 		th := curTheme
+		ct := curCandidateTheme
 		cfgMu.Unlock()
 		mgr.SetPopupAppearance(int(desktop.CandidateFontPx(idx)), th)
 		if nativePopup != nil {
-			nativePopup.SetStyle(vert, idx, th)
+			nativePopup.SetStyle(vert, idx, th, ct)
 		}
 		saveSettings()
 	}
@@ -1145,11 +1159,27 @@ func main() {
 		curTheme = mode
 		vert := isVertical
 		fIdx := fontIdx
+		ct := curCandidateTheme
 		cfgMu.Unlock()
 		mgr.SetPopupAppearance(int(desktop.CandidateFontPx(fIdx)), mode)
 		appkit.ApplyThemeSource(mode)
 		if nativePopup != nil {
-			nativePopup.SetStyle(vert, fIdx, mode)
+			nativePopup.SetStyle(vert, fIdx, mode, ct)
+		}
+		saveSettings()
+	}
+	st.OnAppearanceChange = func() {
+		saveSettings()
+	}
+	st.OnCandidateThemeChange = func(style string) {
+		cfgMu.Lock()
+		curCandidateTheme = style
+		vert := isVertical
+		fIdx := fontIdx
+		th := curTheme
+		cfgMu.Unlock()
+		if nativePopup != nil {
+			nativePopup.SetStyle(vert, fIdx, th, style)
 		}
 		saveSettings()
 	}
@@ -1292,7 +1322,7 @@ func main() {
 		allowTrans := runtime.GOOS != "linux"
 
 		// 1. Native Win32 UpdateLayeredWindow candidate popup on Windows (zero flicker, zero focus steal)
-		nativePopup = desktop.NewNativeCandidatePopup(isVertical, fontIdx, curTheme)
+		nativePopup = desktop.NewNativeCandidatePopup(isVertical, fontIdx, curTheme, curCandidateTheme)
 		if nativePopup != nil {
 			nativePopup.OnSelectCandidate = st.OnSelectCandidate
 			nativePopup.OnPrevPage = st.OnPrevPage
