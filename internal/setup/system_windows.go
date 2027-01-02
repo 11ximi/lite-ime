@@ -121,6 +121,64 @@ func SyncTSFIfNeeded(exePath, installDir string) error {
 	return nil
 }
 
+// RefreshUninstaller replaces a stale Uninstall.exe with the current
+// executable after signed auto-updates (the updater intentionally preserves
+// Uninstall.exe as an unlisted file, so RepairInstallation alone leaves the
+// previous version's uninstaller behind).
+func RefreshUninstaller(exePath string) error {
+	exePath = strings.TrimSpace(exePath)
+	if exePath == "" {
+		return nil
+	}
+	exePath = filepath.Clean(exePath)
+	dir := filepath.Dir(exePath)
+	sys := &winTSFSystem{cfg: KitConfig("")}
+	installed := sys.ExistingInstallDir()
+	if installed == "" || !strings.EqualFold(filepath.Clean(installed), dir) {
+		return nil
+	}
+	target := filepath.Join(dir, kitsetup.DefaultUninstallExeName)
+	need, err := uninstallerNeedsRefresh(exePath, target)
+	if err != nil || !need {
+		return err
+	}
+	in, err := os.Open(exePath)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	tmp, err := os.CreateTemp(dir, ".uninstaller-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+	if _, err := io.Copy(tmp, in); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	_ = tmp.Chmod(0o755)
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	from, err := windows.UTF16PtrFromString(tmpName)
+	if err != nil {
+		return err
+	}
+	to, err := windows.UTF16PtrFromString(target)
+	if err != nil {
+		return err
+	}
+	if err := windows.MoveFileEx(from, to, windows.MOVEFILE_REPLACE_EXISTING|windows.MOVEFILE_WRITE_THROUGH); err != nil {
+		return fmt.Errorf("replacing %s: %w", target, err)
+	}
+	return nil
+}
+
 func tsfFilesDiffer(installDir string) (bool, error) {
 	winDir := windowsRootDir()
 	src64, src32 := PayloadTSFPaths(installDir)
@@ -262,8 +320,17 @@ func (s *winTSFSystem) DefaultInstallDir() string {
 }
 
 func (s *winTSFSystem) ExistingInstallDir() string {
-	// Per-user current entry first; then legacy/user and old machine-wide entries
-	// for upgrade/uninstall cleanup of pre-0.3.0 installations.
+	locations := s.registryInstallLocations()
+	if len(locations) == 0 {
+		return ""
+	}
+	return locations[0]
+}
+
+// registryInstallLocations returns all distinct install directories recorded
+// in current and legacy HKCU/HKLM uninstall entries. Order prefers the current
+// per-user entry, then legacy entries, then old machine-wide entries.
+func (s *winTSFSystem) registryInstallLocations() []string {
 	primary := s.cfg.UninstallKey()
 	legacy := s.cfg.LegacyUninstallKeys()
 	type keySpec struct {
@@ -279,6 +346,8 @@ func (s *winTSFSystem) ExistingInstallDir() string {
 		specs = append(specs, keySpec{registry.LOCAL_MACHINE, path})
 	}
 	specs = append(specs, keySpec{registry.LOCAL_MACHINE, primary})
+	out := make([]string, 0, len(specs))
+	seen := make(map[string]bool, len(specs))
 	for _, spec := range specs {
 		k, err := registry.OpenKey(spec.root, spec.path, registry.QUERY_VALUE|registry.WOW64_64KEY)
 		if err != nil {
@@ -286,11 +355,18 @@ func (s *winTSFSystem) ExistingInstallDir() string {
 		}
 		dir, _, err := k.GetStringValue("InstallLocation")
 		_ = k.Close()
-		if err == nil && strings.TrimSpace(dir) != "" {
-			return strings.TrimSpace(dir)
+		if err != nil || strings.TrimSpace(dir) == "" {
+			continue
 		}
+		dir = filepath.Clean(strings.TrimSpace(dir))
+		key := strings.ToLower(dir)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, dir)
 	}
-	return ""
+	return out
 }
 
 func (s *winTSFSystem) UserDataDirs() []string {
@@ -339,14 +415,21 @@ func (s *winTSFSystem) LegacyShortcutPaths() []string {
 // the target install directory so upgrades and uninstalls succeed smoothly. Any
 // process that refuses to exit is returned so setupui can surface a clear error.
 func (s *winTSFSystem) RunningProcesses(paths []string) ([]kitsetup.RunningProcess, error) {
-	found, err := scanMatchingProcesses(paths)
+	watched := append([]string{}, paths...)
+	for _, dir := range s.registryInstallLocations() {
+		watched = append(watched,
+			filepath.Join(dir, s.cfg.AppExeName),
+			filepath.Join(dir, s.cfg.UninstallExeName),
+		)
+	}
+	found, err := scanMatchingProcesses(watched)
 	if err != nil || len(found) == 0 {
 		return found, err
 	}
 	for _, proc := range found {
 		stopProcessByPID(proc.PID, 3*time.Second)
 	}
-	return scanMatchingProcesses(paths)
+	return scanMatchingProcesses(watched)
 }
 
 func scanMatchingProcesses(paths []string) ([]kitsetup.RunningProcess, error) {
@@ -411,6 +494,7 @@ func (s *winTSFSystem) InstallRegistry(info kitsetup.RegistryInfo) error {
 	if !IsElevated() {
 		return ErrElevationRequired
 	}
+	oldDirs := s.registryInstallLocations()
 	// The app itself is per-user (LocalAppData) so MyGo signed updates can swap
 	// files without UAC; HKCU also lets MyGo refresh DisplayVersion after update.
 	k, _, err := registry.CreateKey(registry.CURRENT_USER, s.cfg.UninstallKey(), registry.WRITE)
@@ -450,6 +534,14 @@ func (s *winTSFSystem) InstallRegistry(info kitsetup.RegistryInfo) error {
 		_ = registry.DeleteKey(registry.LOCAL_MACHINE, legacy)
 		_ = registry.DeleteKey(registry.CURRENT_USER, legacy)
 	}
+	// Remove files of an older install at a different directory so only one
+	// version remains and old launch/Uninstall.exe paths cannot conflict.
+	for _, dir := range oldDirs {
+		if dir == "" || strings.EqualFold(filepath.Clean(dir), filepath.Clean(info.Dir)) {
+			continue
+		}
+		cleanupOwnedInstallDir(dir)
+	}
 	return nil
 }
 
@@ -469,6 +561,7 @@ func (s *winTSFSystem) UpdateRegistryIcon(iconPath string) error {
 }
 
 func (s *winTSFSystem) RemoveRegistry() error {
+	oldDirs := s.registryInstallLocations()
 	var firstErr error
 	if err := registry.DeleteKey(registry.CURRENT_USER, s.cfg.UninstallKey()); err != nil && !errors.Is(err, registry.ErrNotExist) {
 		firstErr = err
@@ -480,6 +573,9 @@ func (s *winTSFSystem) RemoveRegistry() error {
 		_ = registry.DeleteKey(registry.LOCAL_MACHINE, key)
 	}
 	_ = registry.DeleteKey(registry.LOCAL_MACHINE, s.cfg.UninstallKey())
+	for _, dir := range oldDirs {
+		cleanupOwnedInstallDir(dir)
+	}
 	return firstErr
 }
 

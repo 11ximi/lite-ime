@@ -40,3 +40,8 @@ func RunTSFSyncCLI(argv0 string, args []string) (bool, int, error) {
 func SyncTSFIfNeeded(exePath, installDir string) error {
 	return nil
 }
+
+// RefreshUninstaller is a no-op on non-Windows hosts.
+func RefreshUninstaller(exePath string) error {
+	return nil
+}

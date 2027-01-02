@@ -1,6 +1,8 @@
 package desktop
 
 import (
+	"strings"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/11ximi/lite-ime/internal/i18n"
@@ -9,7 +11,7 @@ import (
 	"github.com/11ximi/lite-ime/internal/shuangpin"
 )
 
-const AppVersion = "0.3.14"
+const AppVersion = "0.3.15"
 
 // CandidateItem is one rendered slot inside the fallback candidate popup.
 type CandidateItem struct {
@@ -68,6 +70,7 @@ type State struct {
 	SettingsRev *ui.Signal[uint64]
 
 	// Status, confirmation modal, and floating toast
+	Version          string // runtime app version shown in Settings (set by cmd/lite-ime)
 	ModelLoaded      *ui.Signal[bool]
 	ModelError       *ui.Signal[string]
 	ModelSummary     *ui.Signal[string]
@@ -116,6 +119,7 @@ type State struct {
 
 func NewState() *State {
 	st := &State{
+		Version:              AppVersion,
 		Preedit:              ui.NewSignal(""),
 		Candidates:           ui.NewSignalFunc([]CandidateItem(nil), nil),
 		SlotCount:            ui.NewSignal(0),
@@ -165,6 +169,17 @@ func NewState() *State {
 		st.SlotTexts[i] = ui.NewSignal("")
 	}
 	return st
+}
+
+// VersionText returns the runtime app version, falling back to the compile-time
+// default for tests and standalone usage.
+func (st *State) VersionText() string {
+	if st != nil {
+		if v := strings.TrimSpace(st.Version); v != "" {
+			return v
+		}
+	}
+	return AppVersion
 }
 
 // ShowToast delegates to the host app's auto-dismissing toast handler when wired,

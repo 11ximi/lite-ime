@@ -17,6 +17,7 @@ import (
 // signals for lite-ui/updateui.Section.
 type UpdateController struct {
 	st          *State
+	provider    kitupdater.Provider
 	ctrl        *kitupdater.Controller
 	version     string
 	arch        string
@@ -37,6 +38,7 @@ func NewUpdateController(st *State, provider kitupdater.Provider, version, arch 
 	}
 	u := &UpdateController{
 		st:          st,
+		provider:    provider,
 		version:     version,
 		arch:        arch,
 		snapSig:     ui.NewSignalFunc(kitupdater.Snapshot{}, nil),
@@ -115,7 +117,7 @@ func (u *UpdateController) UIState(st *State) updateui.State {
 	if u == nil {
 		return updateui.State{
 			AppName:        "Lite IME",
-			CurrentVersion: AppVersion,
+			CurrentVersion: st.VersionText(),
 			Arch:           runtime.GOARCH,
 			AutoCheck:      autoCheck,
 			AutoInstall:    autoInstall,
@@ -157,9 +159,16 @@ func (u *UpdateController) SetAutoInstall(enabled bool) {
 }
 
 func (u *UpdateController) CheckManual() {
-	if u != nil && u.ctrl != nil {
-		u.ctrl.Check(true)
+	if u == nil || u.ctrl == nil {
+		return
 	}
+	if u.provider == nil || !u.provider.Enabled() {
+		if u.st != nil {
+			u.st.ShowToast(i18n.T("Automatic updates are unavailable in this build."), true)
+		}
+		return
+	}
+	u.ctrl.Check(true)
 }
 
 func (u *UpdateController) Download() {
