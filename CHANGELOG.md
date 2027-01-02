@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.19] - 2027-01-02
+
+### Fixed
+- Auto-update checks now use the shared Lite-family cadence: first check 15 seconds after startup, then every 6 hours (previously only the startup check ran because `CheckInterval` was unset).
+
 ## [0.3.18] - 2027-01-02
 
 ### Changed
