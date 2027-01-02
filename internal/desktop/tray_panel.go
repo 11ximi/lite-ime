@@ -20,7 +20,10 @@ func (st *State) TrayStatusText() string {
 	return i18n.T("Chinese · Chinese punct")
 }
 
-// TrayPanel builds the shared Lite-family Arc glass tray flyout snapshot for Lite IME.
+// TrayPanel builds the shared Lite-family Arc glass tray flyout snapshot for
+// Lite IME: Show window (the Settings window is the app's only window), the
+// app-specific voice input toggle, and Quit. Settings… is omitted because
+// Show window already opens the Settings window.
 func (st *State) TrayPanel() trayui.Panel {
 	voiceLabel := i18n.T("Start voice input")
 	if st.VoiceRecording.Peek() {
@@ -37,32 +40,22 @@ func (st *State) TrayPanel() trayui.Panel {
 			}
 		},
 	}
-	settingsRow := trayui.Row{
-		Key:   "tray-open-settings",
-		Icon:  "settings",
-		Label: i18n.T("Preferences"),
-		OnClick: func() {
+
+	return trayui.FamilyPanel(trayui.FamilyOptions{
+		Labels: trayui.FamilyLabels{
+			Show: i18n.T("Show window"),
+			Quit: i18n.T("Quit"),
+		},
+		Show: func() {
 			if st.OnOpenSettings != nil {
 				st.OnOpenSettings()
 			}
 		},
-	}
-	quitRow := trayui.Row{
-		Key:   "tray-quit",
-		Icon:  "power",
-		Label: i18n.T("Quit"),
-		OnClick: func() {
+		Quit: func() {
 			if st.OnQuit != nil {
 				st.OnQuit()
 			}
 		},
-	}
-
-	return trayui.Panel{
-		Sections: []trayui.Section{
-			{Rows: []trayui.Row{voiceRow}},
-			{Rows: []trayui.Row{settingsRow}},
-			{Rows: []trayui.Row{quitRow}},
-		},
-	}
+		Extra: []trayui.Section{{Rows: []trayui.Row{voiceRow}}},
+	})
 }
