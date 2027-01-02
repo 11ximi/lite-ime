@@ -2,6 +2,9 @@ package desktop
 
 import (
 	"context"
+	"encoding/json"
+	"os"
+	"strings"
 	"testing"
 
 	kitupdater "github.com/11ximi/lite-kit/updater"
@@ -30,5 +33,35 @@ func TestManualCheckShowsFeedbackWhenDisabled(t *testing.T) {
 	u.CheckManual()
 	if st.Toast.Peek() == "" || !st.ToastErr.Peek() {
 		t.Fatalf("disabled manual check should show error toast, got toast=%q err=%v", st.Toast.Peek(), st.ToastErr.Peek())
+	}
+}
+
+// TestVersionReferencesMatchManifest keeps mygo.json, AppVersion, the Makefile
+// VERSION fallback and the NSIS APP_VERSION fallback from drifting apart.
+func TestVersionReferencesMatchManifest(t *testing.T) {
+	raw, err := os.ReadFile("../../mygo.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct{ Version string }
+	if err := json.Unmarshal(raw, &manifest); err != nil || manifest.Version == "" {
+		t.Fatalf("mygo.json version: %v", err)
+	}
+	if AppVersion != manifest.Version {
+		t.Fatalf("AppVersion %q != manifest %q", AppVersion, manifest.Version)
+	}
+	makefile, err := os.ReadFile("../../Makefile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(makefile), "VERSION ?= "+manifest.Version) {
+		t.Fatalf("Makefile VERSION fallback does not mention %s", manifest.Version)
+	}
+	nsi, err := os.ReadFile("../../installer/lite-ime.nsi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(nsi), `!define APP_VERSION "`+manifest.Version+`"`) {
+		t.Fatalf("installer/lite-ime.nsi APP_VERSION fallback does not mention %s", manifest.Version)
 	}
 }
